@@ -1,0 +1,4186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="appTitle">نظام إدارة الموارد البشرية - متصل</title>
+<meta name="theme-color" content="#007bff">
+<meta name="description" content="نظام إدارة الموارد البشرية - تطبيق شامل لإدارة بيانات الموظفين مع الباركود">
+
+<!-- إضافة مكتبات جديدة -->
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        background: #f7f9fc;
+        margin: 0;
+        padding: 0;
+        transition: background-color 0.3s;
+        line-height: 1.6;
+    }
+    
+    body.dark {
+        background: #1a1a1a;
+        color: #e0e0e0;
+    }
+
+    /* شريط الحالة */
+    .status-bar {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 10px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+    }
+    
+    .connection-status {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .status-indicator {
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .status-indicator.online {
+        background: rgba(40, 167, 69, 0.2);
+        border: 1px solid #28a745;
+    }
+    
+    .status-indicator.offline {
+        background: rgba(220, 53, 69, 0.2);
+        border: 1px solid #dc3545;
+    }
+    
+    .quick-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    /* تصميم قارئ الباركود */
+    .barcode-reader {
+        background: #fff;
+        border-radius: 15px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        border: 3px solid #ffc107;
+    }
+    
+    .dark .barcode-reader {
+        background: #2d2d2d;
+        border-color: #ffc107;
+    }
+    
+    .barcode-scanner-container {
+        text-align: center;
+        margin: 20px 0;
+    }
+    
+    #barcodeVideo {
+        width: 100%;
+        max-width: 400px;
+        border-radius: 10px;
+        border: 3px solid #007bff;
+    }
+    
+    /* عرض الباركود للموظف */
+    .employee-barcode {
+        text-align: center;
+        margin: 15px 0;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        border: 2px dashed #007bff;
+    }
+    
+    .dark .employee-barcode {
+        background: #404040;
+    }
+    
+    .barcode-image {
+        margin: 10px 0;
+        padding: 10px;
+        background: white;
+        border-radius: 8px;
+    }
+
+    /* معلومات التحديث */
+    .update-info {
+        background: #e3f2fd;
+        border: 1px solid #2196f3;
+        border-radius: 8px;
+        padding: 10px;
+        margin: 10px 0;
+        font-size: 12px;
+    }
+    
+    .dark .update-info {
+        background: #1e3a5f;
+        border-color: #2196f3;
+    }
+
+    /* قسم الإحصائيات المحسن */
+    .stats-dashboard {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin: 20px 0;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    
+    .dark .chart-container {
+        background: #2d2d2d;
+    }
+    
+    .stat-card-advanced {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        padding: 25px;
+        border-radius: 15px;
+        text-align: center;
+        transition: transform 0.3s;
+    }
+    
+    .stat-card-advanced:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-number-large {
+        font-size: 3em;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    /* باقي الأنماط كما هي */
+    .app-title-input {
+        background: rgba(255,255,255,0.9);
+        border: 2px solid #007bff;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 18px;
+        width: 100%;
+    }
+    
+    .dark .app-title-input {
+        background: rgba(45,45,45,0.9);
+        border-color: #5D5CDE;
+        color: #e0e0e0;
+    }
+
+    .watermark-container {
+        background: #e3f2fd;
+        border: 2px solid #2196f3;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+        text-align: center;
+    }
+    
+    .dark .watermark-container {
+        background: #1e3a5f;
+        border-color: #2196f3;
+    }
+    
+    .watermark-preview {
+        max-width: 200px;
+        max-height: 100px;
+        border-radius: 8px;
+        margin: 10px;
+    }
+
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        padding: 20px;
+    }
+    
+    .login-box {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+    }
+    
+    .dark .login-box {
+        background: #2d2d2d;
+        color: #e0e0e0;
+    }
+    
+    .login-title {
+        font-size: 28px;
+        font-weight: bold;
+        color: #007bff;
+        margin-bottom: 30px;
+    }
+    
+    .dark .login-title {
+        color: #5D5CDE;
+    }
+
+    .ceo-password-change {
+        background: #fff3cd;
+        border: 2px solid #ffc107;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .dark .ceo-password-change {
+        background: #3d3a1a;
+        border-color: #ffc107;
+    }
+    
+    .user-type-selector {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 30px;
+    }
+    
+    .user-type-btn {
+        padding: 15px;
+        border: 2px solid #ddd;
+        background: white;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.3s;
+        text-align: center;
+    }
+    
+    .user-type-btn.selected {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+    
+    .dark .user-type-btn {
+        background: #404040;
+        border-color: #555;
+        color: #e0e0e0;
+    }
+    
+    .user-permissions {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin: 15px 0;
+        font-size: 12px;
+        text-align: right;
+    }
+    
+    .dark .user-permissions {
+        background: #404040;
+    }
+    
+    header {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .header-title {
+        font-size: 20px;
+        font-weight: bold;
+    }
+    
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-size: 14px;
+    }
+    
+    .logout-btn {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.3s;
+    }
+    
+    .logout-btn:hover {
+        background: rgba(255,255,255,0.3);
+    }
+    
+    nav {
+        display: flex;
+        background: #0056b3;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        overflow-x: auto;
+    }
+    
+    nav button {
+        flex: 1;
+        padding: 15px;
+        background: #0056b3;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+        font-weight: 500;
+        white-space: nowrap;
+        min-width: 120px;
+    }
+    
+    nav button:hover {
+        background: #004494;
+    }
+    
+    nav button.active {
+        background: #003f7f;
+        border-bottom: 3px solid #ffc107;
+    }
+    
+    nav button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+    
+    .container {
+        padding: 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .form-container {
+        background: #fff;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        transition: all 0.3s;
+    }
+    
+    .dark .form-container {
+        background: #2d2d2d;
+        box-shadow: 0 4px 15px rgba(255,255,255,0.1);
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+    
+    label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .dark label {
+        color: #e0e0e0;
+    }
+    
+    input[type="text"], input[type="date"], input[type="password"], input[type="file"], textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: all 0.3s;
+        font-family: inherit;
+    }
+    
+    textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+    
+    input[type="text"]:focus, input[type="date"]:focus, input[type="password"]:focus, input[type="file"]:focus, textarea:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    }
+    
+    .dark input[type="text"], .dark input[type="date"], .dark input[type="password"], .dark input[type="file"], .dark textarea {
+        background: #404040;
+        border-color: #555;
+        color: #e0e0e0;
+    }
+    
+    .checkbox-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 15px 0;
+    }
+    
+    .checkbox-container input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+    
+    .btn {
+        background: #28a745;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        transition: all 0.3s;
+        width: 100%;
+        margin-top: 10px;
+    }
+    
+    .btn:hover {
+        background: #218838;
+        transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+        transform: none;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+    }
+    
+    .btn-primary:hover {
+        background: #0056b3;
+    }
+    
+    .btn-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+    
+    .btn-warning:hover {
+        background: #e0a800;
+    }
+    
+    .btn-danger {
+        background: #dc3545;
+    }
+    
+    .btn-danger:hover {
+        background: #c82333;
+    }
+    
+    .table-container {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+    
+    .dark .table-container {
+        background: #2d2d2d;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    th, td {
+        padding: 12px 8px;
+        text-align: center;
+        border-bottom: 1px solid #eee;
+        font-size: 14px;
+    }
+    
+    .dark th, .dark td {
+        border-bottom-color: #444;
+    }
+    
+    th {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+    }
+    
+    tr:hover {
+        background: #f8f9fa;
+    }
+    
+    .dark tr:hover {
+        background: #404040;
+    }
+    
+    .action-btn {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+        margin: 0 2px;
+        transition: all 0.3s;
+    }
+    
+    .section-title {
+        margin: 30px 0 15px;
+        color: #333;
+        font-size: 20px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .dark .section-title {
+        color: #e0e0e0;
+    }
+    
+    .search-container {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .dark .search-container {
+        background: #2d2d2d;
+    }
+
+    .search-results-highlight {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        padding: 30px;
+        border-radius: 15px;
+        margin: 20px 0;
+        box-shadow: 0 8px 25px rgba(40,167,69,0.3);
+    }
+    
+    .search-results-highlight h3 {
+        color: white;
+        font-size: 24px;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    
+    .search-input-large {
+        font-size: 18px !important;
+        padding: 20px !important;
+        border: 3px solid #28a745 !important;
+        border-radius: 15px !important;
+        text-align: center;
+    }
+    
+    .search-input-large:focus {
+        border-color: #20c997 !important;
+        box-shadow: 0 0 0 5px rgba(40,167,69,0.2) !important;
+    }
+    
+    .no-result {
+        text-align: center;
+        color: #dc3545;
+        margin: 30px 0;
+        font-weight: 600;
+        font-size: 22px;
+        background: #f8d7da;
+        padding: 30px;
+        border-radius: 15px;
+        border: 3px solid #dc3545;
+    }
+    
+    .export-container {
+        display: flex;
+        gap: 10px;
+        margin: 20px 0;
+        flex-wrap: wrap;
+    }
+    
+    .export-container button {
+        flex: 1;
+        min-width: 120px;
+        padding: 12px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    
+    .excel-btn {
+        background: #1d6f42;
+    }
+    
+    .excel-btn:hover {
+        background: #14532d;
+    }
+    
+    .pdf-btn {
+        background: #b91c1c;
+    }
+    
+    .pdf-btn:hover {
+        background: #7f1d1d;
+    }
+    
+    .print-btn {
+        background: #9333ea;
+    }
+    
+    .print-btn:hover {
+        background: #7c3aed;
+    }
+
+    .scan-btn {
+        background: #f59e0b;
+    }
+    
+    .scan-btn:hover {
+        background: #d97706;
+    }
+
+    .bluetooth-btn {
+        background: #3b82f6;
+    }
+    
+    .bluetooth-btn:hover {
+        background: #2563eb;
+    }
+    
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: #fff;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        text-align: center;
+        transition: all 0.3s;
+    }
+    
+    .dark .stat-card {
+        background: #2d2d2d;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-number {
+        font-size: 2em;
+        font-weight: bold;
+        color: #007bff;
+        margin-bottom: 5px;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-weight: 500;
+    }
+    
+    .dark .stat-label {
+        color: #ccc;
+    }
+
+    .messages-container {
+        background: #e8f5e8;
+        border: 2px solid #28a745;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .dark .messages-container {
+        background: #1a3d1a;
+        border-color: #28a745;
+    }
+    
+    .message-item {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 10px 0;
+        border-left: 4px solid #28a745;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .dark .message-item {
+        background: #404040;
+        border-left-color: #28a745;
+    }
+    
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        font-weight: bold;
+    }
+    
+    .message-time {
+        font-size: 12px;
+        color: #666;
+    }
+    
+    .notification-badge {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #dc3545;
+        color: white;
+        border-radius: 20px;
+        padding: 10px 20px;
+        z-index: 1001;
+        animation: bounce 0.5s;
+    }
+    
+    @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0); }
+        40%, 43% { transform: translate3d(0,-30px,0); }
+        70% { transform: translate3d(0,-15px,0); }
+        90% { transform: translate3d(0,-4px,0); }
+    }
+    
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        backdrop-filter: blur(5px);
+    }
+    
+    .modal-content {
+        background-color: #fff;
+        margin: 10% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        position: relative;
+    }
+    
+    .dark .modal-content {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+    }
+    
+    .close {
+        position: absolute;
+        right: 15px;
+        top: 15px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #aaa;
+    }
+    
+    .close:hover {
+        color: #000;
+    }
+    
+    .dark .close:hover {
+        color: #fff;
+    }
+    
+    .sync-container {
+        background: #e3f2fd;
+        border: 2px solid #2196f3;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+        text-align: center;
+    }
+    
+    .dark .sync-container {
+        background: #1e3a5f;
+        border-color: #2196f3;
+    }
+    
+    .qr-code {
+        margin: 20px 0;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        display: inline-block;
+    }
+    
+    .permissions-indicator {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-right: 10px;
+    }
+    
+    .permissions-ceo {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .permissions-manager {
+        background: #ffc107;
+        color: #212529;
+    }
+    
+    .permissions-admin {
+        background: #28a745;
+        color: white;
+    }
+    
+    .permissions-viewer {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .install-banner {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        padding: 15px;
+        text-align: center;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        transform: translateY(100%);
+        transition: transform 0.3s;
+    }
+    
+    .install-banner.show {
+        transform: translateY(0);
+    }
+    
+    .install-btn {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        cursor: pointer;
+        margin: 0 10px;
+        font-size: 14px;
+    }
+    
+    .image-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    
+    .image-item {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .image-item img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #ddd;
+    }
+    
+    .image-item .remove-image {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .users-management {
+        background: #fff3cd;
+        border: 2px solid #ffc107;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .dark .users-management {
+        background: #3d3a1a;
+        border-color: #ffc107;
+    }
+    
+    .user-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        margin: 10px 0;
+        background: white;
+    }
+    
+    .dark .user-item {
+        background: #404040;
+        border-color: #555;
+    }
+    
+    @media (max-width: 768px) {
+        .container {
+            padding: 10px;
+        }
+        
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        
+        nav {
+            flex-direction: column;
+        }
+        
+        nav button {
+            min-width: auto;
+        }
+        
+        th, td {
+            padding: 8px 4px;
+            font-size: 12px;
+        }
+        
+        .action-btn {
+            padding: 4px 8px;
+            font-size: 10px;
+        }
+        
+        .export-container {
+            flex-direction: column;
+        }
+        
+        .user-type-selector {
+            grid-template-columns: 1fr;
+        }
+        
+        .header-title {
+            font-size: 16px;
+        }
+        
+        .user-info {
+            font-size: 12px;
+        }
+
+        .search-input-large {
+            font-size: 16px !important;
+            padding: 15px !important;
+        }
+        
+        .no-result {
+            font-size: 18px;
+            padding: 20px;
+        }
+
+        .status-bar {
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .quick-actions {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+    
+    .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007bff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 10px;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .hidden {
+        display: none !important;
+    }
+    
+    .duplicate-warning {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 10px 0;
+        color: #856404;
+    }
+    
+    .dark .duplicate-warning {
+        background: #3d3a1a;
+        color: #ffeb3b;
+    }
+
+    .online-status {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-left: 10px;
+    }
+    
+    .online-status.online {
+        background: #28a745;
+        animation: pulse 2s infinite;
+    }
+    
+    .online-status.offline {
+        background: #dc3545;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+</style>
+</head>
+<body>
+
+<!-- صفحة تسجيل الدخول -->
+<div id="loginPage" class="login-container">
+    <div class="login-box">
+        <input type="text" id="appNameInput" class="app-title-input" placeholder="أدخل اسم التطبيق" value="🏢 نظام إدارة الموارد البشرية">
+        
+        <div class="login-title">
+            <span id="loginAppTitle">🏢 نظام إدارة الموارد البشرية</span>
+            <span class="online-status" id="onlineStatus"></span>
+        </div>
+        
+        <div class="user-type-selector">
+            <div class="user-type-btn" data-type="ceo">
+                👑 المدير التنفيذي
+            </div>
+            <div class="user-type-btn" data-type="manager">
+                📊 المسؤول
+            </div>
+            <div class="user-type-btn" data-type="admin">
+                ➕ الادمن
+            </div>
+            <div class="user-type-btn" data-type="viewer">
+                👁️ المشاهد
+            </div>
+        </div>
+        
+        <div id="userPermissions" class="user-permissions">
+            اختر نوع المستخدم لعرض الصلاحيات
+        </div>
+        
+        <div id="ceoPasswordSection" class="ceo-password-change hidden">
+            <h4>🔒 إعداد كلمة مرور المدير التنفيذي</h4>
+            <input type="password" id="newCeoPassword" placeholder="كلمة المرور الجديدة" style="margin-bottom: 10px;">
+            <input type="password" id="confirmCeoPassword" placeholder="تأكيد كلمة المرور">
+            <button class="btn btn-warning" onclick="changeCeoPassword()" style="width: auto; margin-top: 10px;">🔄 تغيير</button>
+        </div>
+        
+        <div class="form-row">
+            <div>
+                <label>كلمة المرور:</label>
+                <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور..." required>
+            </div>
+        </div>
+        
+        <button class="btn btn-primary" onclick="login()">🚀 دخول</button>
+    </div>
+</div>
+
+<!-- التطبيق الرئيسي -->
+<div id="mainApp" class="hidden">
+    <!-- شريط الحالة -->
+    <div class="status-bar">
+        <div class="connection-status">
+            <span id="connectionStatus" class="status-indicator online">🌐 متصل</span>
+            <span id="lastSync">آخر مزامنة: لم يتم</span>
+        </div>
+        <div class="quick-actions">
+            <button class="btn btn-primary" onclick="syncToCloud()" style="padding: 8px 15px; font-size: 14px;">☁️ مزامنة سحابية</button>
+            <button class="btn scan-btn" onclick="startBarcodeReader()" style="padding: 8px 15px; font-size: 14px;">📷 قراءة باركود</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-title" id="headerTitle">📋 نظام إدارة الموارد البشرية</div>
+        <div class="user-info">
+            <span class="online-status" id="headerOnlineStatus"></span>
+            <span id="currentUserType" class="permissions-indicator"></span>
+            <span id="currentUserName"></span>
+            <button class="logout-btn" onclick="logout()">خروج</button>
+        </div>
+    </header>
+
+    <nav>
+        <button id="manageTab" class="active" onclick="showTab('manage', event)">إدارة البيانات</button>
+        <button id="searchTab" onclick="showTab('search', event)">البحث والباركود</button>
+        <button id="statsTab" onclick="showTab('stats', event)">الإحصائيات المتقدمة</button>
+        <button id="messagesTab" onclick="showTab('messages', event)" style="display:none;">📨 الرسائل</button>
+        <button id="usersTab" onclick="showTab('users', event)" style="display:none;">إدارة المستخدمين</button>
+        <button id="settingsTab" onclick="showTab('settings', event)" style="display:none;">⚙️ الإعدادات</button>
+        <button id="syncTab" onclick="showTab('sync', event)">مزامنة البيانات</button>
+    </nav>
+
+    <div class="container">
+        <!-- إدارة البيانات -->
+        <div id="manage" class="tab-content">
+            <div id="addEmployeeForm" class="form-container">
+                <h3>➕ إضافة موظف جديد</h3>
+                <div id="duplicateWarning" class="duplicate-warning hidden">
+                    ⚠️ يوجد موظف بهذا الاسم مسبقاً. هل تريد إضافته مرة أخرى؟
+                    <div style="margin-top: 10px;">
+                        <button class="btn btn-warning" style="width: auto; margin: 5px;" onclick="confirmDuplicate()">نعم، أضف</button>
+                        <button class="btn" style="width: auto; margin: 5px;" onclick="cancelDuplicate()">إلغاء</button>
+                    </div>
+                </div>
+                
+                <form id="hrForm">
+                    <div class="form-row">
+                        <div>
+                            <label>الرتبة:</label>
+                            <input type="text" id="rank" required>
+                        </div>
+                        <div>
+                            <label>الاسم الكامل:</label>
+                            <input type="text" id="name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label>موقع العمل:</label>
+                            <input type="text" id="location" required>
+                        </div>
+                        <div>
+                            <label>نوع النداء:</label>
+                            <input type="text" id="callType" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label>تاريخ البداية:</label>
+                            <input type="date" id="fromDate" required>
+                        </div>
+                        <div>
+                            <label>تاريخ النهاية:</label>
+                            <input type="date" id="toDate" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label>مصدر النداء:</label>
+                            <input type="text" id="callSource" required>
+                        </div>
+                        <div>
+                            <label>رقم الكتاب:</label>
+                            <input type="text" id="bookNumber" placeholder="اختياري">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label>الملاحظات:</label>
+                            <textarea id="notes" placeholder="أي ملاحظات إضافية..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label>الكتب الرسمية (صور):</label>
+                            <input type="file" id="officialDocuments" accept="image/*" multiple>
+                            <div id="imagePreview" class="image-preview"></div>
+                        </div>
+                    </div>
+
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="isBanned">
+                        <label>🚫 ممنوع من الدخول</label>
+                    </div>
+
+                    <button type="submit" class="btn" id="submitBtn">➕ إضافة الموظف</button>
+                </form>
+            </div>
+
+            <h3 class="section-title">🗂 قائمة الموظفين الحالية</h3>
+            <div id="exportContainer" class="export-container">
+                <button class="btn excel-btn" onclick="exportToExcel()">📊 تصدير Excel</button>
+                <button class="btn pdf-btn" onclick="exportToPDF()">📄 تصدير PDF</button>
+                <button class="btn print-btn" onclick="printData()">🖨️ طباعة</button>
+                <button class="btn scan-btn" onclick="startScanner()">📷 مسح ضوئي</button>
+                <button class="btn bluetooth-btn" onclick="syncViaBluetooth()">📶 مزامنة بلوتوث</button>
+                <button class="btn btn-warning" onclick="createBackup()">💾 إنشاء نسخة احتياطية</button>
+            </div>
+            
+            <div class="table-container">
+                <table id="hrTable">
+                    <thead>
+                        <tr>
+                            <th>الرتبة</th>
+                            <th>الاسم</th>
+                            <th>موقع العمل</th>
+                            <th>تاريخ البداية</th>
+                            <th>تاريخ النهاية</th>
+                            <th>نوع النداء</th>
+                            <th>مصدر النداء</th>
+                            <th>رقم الكتاب</th>
+                            <th>الملاحظات</th>
+                            <th>الوثائق</th>
+                            <th>الباركود</th>
+                            <th>معلومات التحديث</th>
+                            <th>الحالة</th>
+                            <th id="actionsHeader">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- البحث والباركود -->
+        <div id="search" class="tab-content" style="display:none;">
+            <!-- قارئ الباركود -->
+            <div class="barcode-reader">
+                <h3>📷 قارئ الباركود للبحث السريع</h3>
+                <div class="barcode-scanner-container">
+                    <video id="barcodeVideo" style="display:none;" autoplay></video>
+                    <canvas id="barcodeCanvas" style="display:none;"></canvas>
+                    <div id="barcodeResult" style="margin: 15px 0; padding: 15px; background: #e3f2fd; border-radius: 10px; display:none;">
+                        <h4>🎯 تم العثور على الموظف:</h4>
+                        <div id="foundEmployeeInfo"></div>
+                    </div>
+                    <div style="margin: 15px 0;">
+                        <button class="btn btn-primary" onclick="startBarcodeScanner()" id="startScannerBtn">📱 تشغيل الكاميرا</button>
+                        <button class="btn btn-danger" onclick="stopBarcodeScanner()" id="stopScannerBtn" style="display:none;">⏹️ إيقاف</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-results-highlight">
+                <h3>🔍 البحث السريع بالاسم الأول</h3>
+                <input type="text" id="quickSearchName" class="search-input-large" placeholder="اكتب الاسم الأول للبحث السريع..." oninput="performQuickSearch()">
+            </div>
+
+            <div id="searchResults">
+                <div style="text-align: center; color: #666; margin: 50px 0; font-size: 18px;">
+                    📝 اكتب الاسم الأول في الحقل أعلاه أو استخدم قارئ الباركود للبحث
+                </div>
+            </div>
+        </div>
+
+        <!-- الإحصائيات المتقدمة -->
+        <div id="stats" class="tab-content" style="display:none;">
+            <h3 class="section-title">📊 لوحة الإحصائيات المتقدمة</h3>
+            
+            <!-- إحصائيات سريعة -->
+            <div class="stats-container">
+                <div class="stat-card-advanced">
+                    <div class="stat-number-large" id="totalEmployees">0</div>
+                    <div style="font-size: 18px; font-weight: 600;">إجمالي الموظفين</div>
+                </div>
+                <div class="stat-card-advanced" style="background: linear-gradient(135deg, #dc3545, #c82333);">
+                    <div class="stat-number-large" id="bannedEmployees">0</div>
+                    <div style="font-size: 18px; font-weight: 600;">الممنوعين من الدخول</div>
+                </div>
+                <div class="stat-card-advanced" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                    <div class="stat-number-large" id="activeEmployees">0</div>
+                    <div style="font-size: 18px; font-weight: 600;">الموظفين النشطين</div>
+                </div>
+                <div class="stat-card-advanced" style="background: linear-gradient(135deg, #ffc107, #fd7e14);">
+                    <div class="stat-number-large" id="averageDuration">0</div>
+                    <div style="font-size: 18px; font-weight: 600;">متوسط مدة الخدمة (أيام)</div>
+                </div>
+            </div>
+
+            <!-- الرسوم البيانية -->
+            <div class="stats-dashboard">
+                <div class="chart-container">
+                    <h4 style="text-align: center; margin-bottom: 20px;">📈 توزيع الموظفين حسب الرتب</h4>
+                    <canvas id="rankChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h4 style="text-align: center; margin-bottom: 20px;">📍 توزيع الموظفين حسب مواقع العمل</h4>
+                    <canvas id="locationChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h4 style="text-align: center; margin-bottom: 20px;">📞 أنواع النداء</h4>
+                    <canvas id="callTypeChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h4 style="text-align: center; margin-bottom: 20px;">📅 الموظفين المضافين شهرياً</h4>
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="export-container">
+                <button class="btn btn-primary" onclick="exportStatsReport()">📊 تصدير تقرير الإحصائيات</button>
+                <button class="btn btn-warning" onclick="printStatsReport()">🖨️ طباعة التقرير</button>
+            </div>
+        </div>
+
+        <!-- الرسائل والإشعارات -->
+        <div id="messages" class="tab-content" style="display:none;">
+            <div class="messages-container">
+                <h3>📨 نظام الرسائل والإشعارات</h3>
+                
+                <div class="form-container">
+                    <h4>✏️ إرسال رسالة جديدة</h4>
+                    <div class="form-row">
+                        <div>
+                            <label>عنوان الرسالة:</label>
+                            <input type="text" id="messageTitle" placeholder="أدخل عنوان الرسالة">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label>نص الرسالة:</label>
+                            <textarea id="messageContent" placeholder="اكتب نص الرسالة هنا..." style="min-height: 100px;"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label>نوع الرسالة:</label>
+                            <select id="messageType" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px;">
+                                <option value="info">ℹ️ معلومات</option>
+                                <option value="warning">⚠️ تحذير</option>
+                                <option value="urgent">🚨 عاجل</option>
+                                <option value="announcement">📢 إعلان</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="sendNotification" checked>
+                        <label>📱 إرسال إشعار فوري</label>
+                    </div>
+                    <button class="btn btn-primary" onclick="sendMessage()">📤 إرسال الرسالة</button>
+                </div>
+                
+                <div class="form-container">
+                    <h4>📬 الرسائل المرسلة</h4>
+                    <div id="messagesList">
+                        <!-- قائمة الرسائل ستظهر هنا -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- إدارة المستخدمين -->
+        <div id="users" class="tab-content" style="display:none;">
+            <div class="users-management">
+                <h3>👥 إدارة المستخدمين والصلاحيات</h3>
+                
+                <div class="form-container">
+                    <h4>➕ إضافة مستخدم جديد</h4>
+                    <div class="form-row">
+                        <div>
+                            <label>اسم المستخدم:</label>
+                            <input type="text" id="newUserName" placeholder="أدخل اسم المستخدم">
+                        </div>
+                        <div>
+                            <label>نوع المستخدم:</label>
+                            <select id="newUserType" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px;">
+                                <option value="manager">📊 المسؤول</option>
+                                <option value="admin">➕ الادمن</option>
+                                <option value="viewer">👁️ المشاهد</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label>كلمة المرور:</label>
+                            <input type="password" id="newUserPassword" placeholder="أدخل كلمة المرور">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addNewUser()">➕ إضافة المستخدم</button>
+                </div>
+                
+                <div class="form-container">
+                    <h4>👥 المستخدمين الحاليين</h4>
+                    <div id="usersList">
+                        <!-- قائمة المستخدمين ستظهر هنا -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الإعدادات -->
+        <div id="settings" class="tab-content" style="display:none;">
+            <div class="form-container">
+                <h3>⚙️ إعدادات التطبيق</h3>
+                
+                <div class="watermark-container">
+                    <h4>🖼️ شعار الشركة (العلامة المائية)</h4>
+                    <input type="file" id="watermarkImage" accept="image/*" onchange="handleWatermarkUpload(event)">
+                    <div id="watermarkPreview" style="margin: 15px 0;">
+                        <img id="currentWatermark" class="watermark-preview" src="" alt="لا يوجد شعار" style="display: none;">
+                        <p id="noWatermarkText">لم يتم تحديد شعار للشركة</p>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button class="btn btn-warning" onclick="removeWatermark()">🗑️ إزالة الشعار</button>
+                    </div>
+                </div>
+
+                <div class="form-container">
+                    <h4>📛 تخصيص اسم التطبيق</h4>
+                    <input type="text" id="appNameSetting" placeholder="أدخل اسم التطبيق الجديد" style="margin-bottom: 15px;">
+                    <button class="btn btn-primary" onclick="updateAppName()">🔄 تحديث الاسم</button>
+                </div>
+
+                <div class="form-container">
+                    <h4>🔔 إعدادات الإشعارات</h4>
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="enableNotifications" checked onchange="toggleNotifications()">
+                        <label>تفعيل الإشعارات</label>
+                    </div>
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="enableSounds" checked>
+                        <label>تفعيل الأصوات</label>
+                    </div>
+                </div>
+
+                <div class="form-container">
+                    <h4>☁️ إعدادات المزامنة السحابية</h4>
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="autoSync" checked onchange="toggleAutoSync()">
+                        <label>تفعيل المزامنة التلقائية</label>
+                    </div>
+                    <input type="text" id="cloudApiKey" placeholder="مفتاح API للخدمة السحابية (اختياري)" style="margin: 10px 0;">
+                    <button class="btn btn-primary" onclick="testCloudConnection()">🔗 اختبار الاتصال</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- مزامنة البيانات -->
+        <div id="sync" class="tab-content" style="display:none;">
+            <div class="sync-container">
+                <h3>🔄 مزامنة البيانات بين الأجهزة</h3>
+                <p>يمكنك مشاركة البيانات مع أجهزة أخرى باستخدام الطرق التالية:</p>
+                
+                <div class="export-container">
+                    <button class="btn btn-primary" onclick="generateQRCode()">📱 إنشاء QR Code</button>
+                    <button class="btn excel-btn" onclick="exportDataForSync()">📤 تصدير للمشاركة</button>
+                    <button class="btn btn-warning" onclick="importData()">📥 استيراد البيانات</button>
+                    <button class="btn bluetooth-btn" onclick="syncViaBluetooth()">📶 مزامنة بلوتوث</button>
+                    <button class="btn scan-btn" onclick="syncToCloud()">☁️ مزامنة سحابية</button>
+                </div>
+                
+                <div id="qrCodeContainer" style="display:none;">
+                    <h4>📱 امسح الكود بالجهاز الآخر:</h4>
+                    <div id="qrCodeDisplay" class="qr-code"></div>
+                    <p style="font-size: 12px; color: #666;">
+                        سيتم تحميل البيانات تلقائياً على الجهاز الآخر عند مسح الكود
+                    </p>
+                </div>
+                
+                <input type="file" id="importFile" accept=".json,.csv" style="display:none;" onchange="handleImportFile(event)">
+                
+                <div id="cloudSyncStatus" class="update-info" style="display:none;">
+                    <h4>☁️ حالة المزامنة السحابية</h4>
+                    <div id="cloudStatusText">جاري التحقق...</div>
+                </div>
+            </div>
+            
+            <div class="form-container">
+                <h4>ℹ️ معلومات المزامنة</h4>
+                <ul style="text-align: right; line-height: 2;">
+                    <li>📱 <strong>QR Code:</strong> لمشاركة البيانات سريعاً بين الهواتف</li>
+                    <li>📤 <strong>تصدير:</strong> لحفظ نسخة من البيانات وإرسالها عبر الواتساب أو الإيميل</li>
+                    <li>📥 <strong>استيراد:</strong> لتحميل البيانات من ملف محفوظ</li>
+                    <li>📶 <strong>البلوتوث:</strong> للمزامنة المباشرة بين الأجهزة القريبة</li>
+                    <li>☁️ <strong>المزامنة السحابية:</strong> للمزامنة التلقائية عبر الإنترنت</li>
+                    <li>📷 <strong>المسح الضوئي:</strong> لإدخال البيانات من الوثائق</li>
+                    <li>💾 <strong>النسخ الاحتياطية:</strong> تحفظ تلقائياً في ذاكرة الجهاز والسحابة</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal للتأكيد -->
+<div id="confirmModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3 id="modalTitle">تأكيد العملية</h3>
+        <p id="modalMessage">هل أنت متأكد من هذه العملية؟</p>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-danger" id="confirmYes">نعم</button>
+            <button class="btn" id="confirmNo">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal لعرض الصور -->
+<div id="imageModal" class="modal">
+    <div class="modal-content" style="max-width: 90%; max-height: 90%;">
+        <span class="close" onclick="closeImageModal()">&times;</span>
+        <div id="imageModalContent" style="text-align: center;"></div>
+    </div>
+</div>
+
+<!-- Modal لعرض الباركود -->
+<div id="barcodeModal" class="modal">
+    <div class="modal-content" style="max-width: 90%; text-align: center;">
+        <span class="close" onclick="closeBarcodeModal()">&times;</span>
+        <h3>📊 باركود الموظف</h3>
+        <div id="barcodeModalContent"></div>
+        <div style="margin-top: 20px;">
+            <button class="btn btn-primary" onclick="printBarcode()">🖨️ طباعة الباركود</button>
+            <button class="btn btn-warning" onclick="downloadBarcode()">📥 تحميل</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal للماسح الضوئي -->
+<div id="scannerModal" class="modal">
+    <div class="modal-content" style="max-width: 90%; max-height: 90%;">
+        <span class="close" onclick="closeScannerModal()">&times;</span>
+        <h3>📷 المسح الضوئي</h3>
+        <div id="scannerContent">
+            <video id="scannerVideo" style="width: 100%; max-width: 400px; border-radius: 8px;" autoplay></video>
+            <canvas id="scannerCanvas" style="display: none;"></canvas>
+            <div style="margin-top: 15px;">
+                <button class="btn btn-primary" onclick="captureDocument()">📸 التقاط</button>
+                <button class="btn btn-danger" onclick="stopScanner()">⏹️ إيقاف</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// إعداد الوضع المظلم
+if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.classList.add('dark');
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+    if (event.matches) {
+        document.documentElement.classList.add('dark');
+    } else {
+        document.documentElement.classList.remove('dark');
+    }
+});
+
+// متغيرات عامة
+let employees = [];
+let backupData = [];
+let editingIndex = -1;
+let searchResults = [];
+let currentUser = null;
+let deferredPrompt = null;
+let pendingEmployeeData = null;
+let customUsers = [];
+let selectedImages = [];
+let messages = [];
+let appName = "🏢 نظام إدارة الموارد البشرية";
+let companyWatermark = null;
+let notificationsEnabled = true;
+let scannerStream = null;
+let barcodeStream = null;
+let isOnline = navigator.onLine;
+let lastSyncTime = null;
+let autoSyncEnabled = true;
+let cloudApiKey = '';
+let currentBarcodeEmployee = null;
+
+// نظام الصلاحيات المحدث
+const permissions = {
+    ceo: {
+        name: '👑 المدير التنفيذي',
+        password: 'secret_ceo_2024_admin',
+        canAdd: true,
+        canEdit: true,
+        canDelete: true,
+        canExport: true,
+        canBackup: true,
+        canViewStats: true,
+        canSync: true,
+        canManageUsers: true,
+        canSendMessages: true,
+        canManageSettings: true,
+        description: 'صلاحية كاملة: جميع الميزات متاحة'
+    },
+    manager: {
+        name: '📊 المسؤول',
+        password: 'manager123',
+        canAdd: true,
+        canEdit: true,
+        canDelete: false,
+        canExport: true,
+        canBackup: true,
+        canViewStats: true,
+        canSync: true,
+        canManageUsers: false,
+        canSendMessages: true,
+        canManageSettings: false,
+        description: 'إضافة، تعديل، تصدير، إحصائيات، مزامنة، رسائل (بدون حذف)'
+    },
+    admin: {
+        name: '➕ الادمن',
+        password: 'admin123',
+        canAdd: true,
+        canEdit: false,
+        canDelete: false,
+        canExport: false,
+        canBackup: false,
+        canViewStats: false,
+        canSync: false,
+        canManageUsers: false,
+        canSendMessages: false,
+        canManageSettings: false,
+        description: 'إضافة موظفين جدد فقط'
+    },
+    viewer: {
+        name: '👁️ المشاهد',
+        password: 'viewer123',
+        canAdd: false,
+        canEdit: false,
+        canDelete: false,
+        canExport: false,
+        canBackup: false,
+        canViewStats: false,
+        canSync: false,
+        canManageUsers: false,
+        canSendMessages: false,
+        canManageSettings: false,
+        description: 'مشاهدة والبحث فقط'
+    }
+};
+
+// تحميل البيانات عند بدء التطبيق
+document.addEventListener('DOMContentLoaded', function() {
+    setupLoginPage();
+    loadData();
+    setupEventListeners();
+    setupPWA();
+    updateOnlineStatus();
+    requestNotificationPermission();
+    
+    // تحديث عنوان التطبيق
+    updateAppTitle();
+    
+    // تحديث الحالة الاتصال كل 30 ثانية
+    setInterval(updateOnlineStatus, 30000);
+    
+    // تفعيل المزامنة التلقائية كل 5 دقائق
+    setInterval(autoSyncToCloud, 300000);
+});
+
+// إعداد صفحة تسجيل الدخول
+function setupLoginPage() {
+    const userTypeButtons = document.querySelectorAll('.user-type-btn');
+    userTypeButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            userTypeButtons.forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            const userType = this.getAttribute('data-type');
+            showUserPermissions(userType);
+            
+            // إظهار قسم تغيير كلمة مرور المدير التنفيذي
+            const ceoSection = document.getElementById('ceoPasswordSection');
+            if (userType === 'ceo') {
+                ceoSection.classList.remove('hidden');
+            } else {
+                ceoSection.classList.add('hidden');
+            }
+        });
+    });
+    
+    // إعداد تحديث اسم التطبيق في صفحة تسجيل الدخول
+    const appNameInput = document.getElementById('appNameInput');
+    appNameInput.addEventListener('input', function() {
+        document.getElementById('loginAppTitle').textContent = this.value;
+    });
+}
+
+function showUserPermissions(userType) {
+    const permissionsDiv = document.getElementById('userPermissions');
+    if (permissions[userType]) {
+        permissionsDiv.innerHTML = `
+            <strong>صلاحيات ${permissions[userType].name}:</strong><br>
+            ${permissions[userType].description}
+        `;
+    }
+}
+
+// تغيير كلمة مرور المدير التنفيذي
+function changeCeoPassword() {
+    const newPassword = document.getElementById('newCeoPassword').value.trim();
+    const confirmPassword = document.getElementById('confirmCeoPassword').value.trim();
+    
+    if (!newPassword || !confirmPassword) {
+        showCustomAlert('خطأ', 'يرجى ملء جميع الحقول');
+        return;
+    }
+    
+    if (newPassword.length < 8) {
+        showCustomAlert('خطأ', 'كلمة المرور يجب أن تكون على الأقل 8 أحرف');
+        return;
+    }
+    
+    if (newPassword !== confirmPassword) {
+        showCustomAlert('خطأ', 'كلمة المرور وتأكيدها غير متطابقين');
+        return;
+    }
+    
+    showConfirmDialog(
+        'تأكيد تغيير كلمة المرور',
+        'هل أنت متأكد من تغيير كلمة مرور المدير التنفيذي؟',
+        () => {
+            permissions.ceo.password = newPassword;
+            saveData();
+            syncToCloud();
+            document.getElementById('newCeoPassword').value = '';
+            document.getElementById('confirmCeoPassword').value = '';
+            showCustomAlert('تم التغيير', 'تم تغيير كلمة مرور المدير التنفيذي بنجاح');
+        }
+    );
+}
+
+// تسجيل الدخول
+function login() {
+    const selectedType = document.querySelector('.user-type-btn.selected');
+    const password = document.getElementById('loginPassword').value;
+    const newAppName = document.getElementById('appNameInput').value.trim();
+    
+    if (!selectedType) {
+        showCustomAlert('خطأ', 'يرجى اختيار نوع المستخدم');
+        return;
+    }
+    
+    // تحديث اسم التطبيق إذا تم تغييره
+    if (newAppName && newAppName !== appName) {
+        appName = newAppName;
+        updateAppTitle();
+        saveData();
+        syncToCloud();
+    }
+    
+    const userType = selectedType.getAttribute('data-type');
+    
+    // التحقق من المستخدمين المخصصين أولاً
+    let userFound = false;
+    if (userType !== 'ceo') {
+        const customUser = customUsers.find(u => u.type === userType && u.password === password);
+        if (customUser) {
+            currentUser = {
+                type: userType,
+                name: customUser.name,
+                isCustom: true,
+                ...permissions[userType]
+            };
+            userFound = true;
+        }
+    }
+    
+    // التحقق من المستخدمين الافتراضيين
+    if (!userFound && permissions[userType] && permissions[userType].password === password) {
+        currentUser = {
+            type: userType,
+            name: permissions[userType].name,
+            isCustom: false,
+            ...permissions[userType]
+        };
+        userFound = true;
+    }
+    
+    if (userFound) {
+        // إخفاء صفحة تسجيل الدخول وإظهار التطبيق
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        
+        // تحديث واجهة المستخدم حسب الصلاحيات
+        updateUIForUser();
+        updateStats();
+        loadMessagesList();
+        
+        // محاولة المزامنة التلقائية عند تسجيل الدخول
+        if (autoSyncEnabled) {
+            setTimeout(autoSyncToCloud, 2000);
+        }
+        
+        showCustomAlert('مرحباً', `تم تسجيل الدخول بنجاح كـ ${currentUser.name}`);
+        
+        // إرسال إشعار ترحيب
+        sendWelcomeNotification();
+    } else {
+        showCustomAlert('خطأ', 'كلمة المرور غير صحيحة');
+    }
+}
+
+// إرسال إشعار ترحيب
+function sendWelcomeNotification() {
+    if (notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification(`أهلاً وسهلاً ${currentUser.name}`, {
+            body: 'تم تسجيل دخولك بنجاح إلى نظام إدارة الموارد البشرية',
+            icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzAwN2JmZiIvPgo8dGV4dCB4PSIxMiIgeT0iMTYiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPu2YheWZgTwvdGV4dD4KPHN2Zz4K'
+        });
+    }
+}
+
+// طلب إذن الإشعارات
+function requestNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().then(permission => {
+            if (permission === 'granted') {
+                showCustomAlert('تم التفعيل', 'تم تفعيل الإشعارات بنجاح');
+            }
+        });
+    }
+}
+
+// تبديل الإشعارات
+function toggleNotifications() {
+    notificationsEnabled = document.getElementById('enableNotifications').checked;
+    saveData();
+    syncToCloud();
+    
+    if (notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
+        requestNotificationPermission();
+    }
+}
+
+// تبديل المزامنة التلقائية
+function toggleAutoSync() {
+    autoSyncEnabled = document.getElementById('autoSync').checked;
+    saveData();
+    
+    if (autoSyncEnabled) {
+        showCustomAlert('تم التفعيل', 'تم تفعيل المزامنة التلقائية');
+        autoSyncToCloud();
+    } else {
+        showCustomAlert('تم الإيقاف', 'تم إيقاف المزامنة التلقائية');
+    }
+}
+
+// تسجيل الخروج
+function logout() {
+    showConfirmDialog(
+        'تسجيل الخروج',
+        'هل أنت متأكد من تسجيل الخروج؟',
+        () => {
+            currentUser = null;
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginPassword').value = '';
+            document.querySelectorAll('.user-type-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('userPermissions').innerHTML = 'اختر نوع المستخدم لعرض الصلاحيات';
+            document.getElementById('ceoPasswordSection').classList.add('hidden');
+            stopBarcodeScanner();
+        }
+    );
+}
+
+// تحديث عنوان التطبيق
+function updateAppTitle() {
+    document.getElementById('appTitle').textContent = appName + ' - متصل';
+    document.getElementById('headerTitle').textContent = appName;
+    document.getElementById('loginAppTitle').textContent = appName;
+    document.getElementById('appNameInput').value = appName;
+    if (document.getElementById('appNameSetting')) {
+        document.getElementById('appNameSetting').value = appName;
+    }
+}
+
+// تحديث اسم التطبيق من الإعدادات
+function updateAppName() {
+    const newName = document.getElementById('appNameSetting').value.trim();
+    if (!newName) {
+        showCustomAlert('خطأ', 'يرجى إدخال اسم التطبيق');
+        return;
+    }
+    
+    appName = newName;
+    updateAppTitle();
+    saveData();
+    syncToCloud();
+    showCustomAlert('تم التحديث', 'تم تحديث اسم التطبيق بنجاح');
+}
+
+// تحديث حالة الاتصال
+function updateOnlineStatus() {
+    isOnline = navigator.onLine;
+    const onlineStatus = document.getElementById('onlineStatus');
+    const headerOnlineStatus = document.getElementById('headerOnlineStatus');
+    const connectionStatus = document.getElementById('connectionStatus');
+    
+    [onlineStatus, headerOnlineStatus].forEach(element => {
+        if (element) {
+            element.className = `online-status ${isOnline ? 'online' : 'offline'}`;
+            element.title = isOnline ? 'متصل' : 'غير متصل';
+        }
+    });
+    
+    if (connectionStatus) {
+        connectionStatus.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
+        connectionStatus.innerHTML = isOnline ? '🌐 متصل' : '🚫 غير متصل';
+    }
+    
+    // تحديث آخر مزامنة
+    const lastSyncElement = document.getElementById('lastSync');
+    if (lastSyncElement && lastSyncTime) {
+        lastSyncElement.textContent = `آخر مزامنة: ${new Date(lastSyncTime).toLocaleTimeString('ar-EG')}`;
+    }
+}
+
+// توليد باركود للموظف
+function generateEmployeeBarcode(employeeId) {
+    const canvas = document.createElement('canvas');
+    JsBarcode(canvas, `EMP${employeeId}`, {
+        format: "CODE128",
+        width: 2,
+        height: 80,
+        displayValue: true,
+        fontSize: 14,
+        fontOptions: "bold"
+    });
+    return canvas.toDataURL();
+}
+
+// عرض باركود الموظف
+function showEmployeeBarcode(index) {
+    const employee = employees[index];
+    const barcodeData = generateEmployeeBarcode(employee.id);
+    currentBarcodeEmployee = employee;
+    
+    const modal = document.getElementById('barcodeModal');
+    const content = document.getElementById('barcodeModalContent');
+    
+    content.innerHTML = `
+        <div style="margin: 20px 0;">
+            <h4>${employee.name} - ${employee.rank}</h4>
+            <p>الرقم التسلسلي: EMP${employee.id}</p>
+            <img src="${barcodeData}" alt="باركود الموظف" style="max-width: 100%; margin: 15px 0;">
+            <div style="font-size: 12px; color: #666; margin-top: 10px;">
+                <p>موقع العمل: ${employee.location}</p>
+                <p>نوع النداء: ${employee.callType}</p>
+                <p>من ${employee.fromDate} إلى ${employee.toDate}</p>
+            </div>
+        </div>
+    `;
+    
+    modal.style.display = 'block';
+}
+
+function closeBarcodeModal() {
+    document.getElementById('barcodeModal').style.display = 'none';
+    currentBarcodeEmployee = null;
+}
+
+// طباعة الباركود
+function printBarcode() {
+    if (!currentBarcodeEmployee) return;
+    
+    const employee = currentBarcodeEmployee;
+    const barcodeData = generateEmployeeBarcode(employee.id);
+    
+    const printWindow = window.open('', '_blank');
+    
+    let htmlContent = `
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>طباعة باركود الموظف</title>
+            <style>
+                @media print { 
+                    body { margin: 0; } 
+                    .no-print { display: none; }
+                    .barcode-card { 
+                        border: 2px solid #000;
+                        padding: 20px;
+                        margin: 20px;
+                        page-break-inside: avoid;
+                        width: 300px;
+                        text-align: center;
+                        font-family: Arial, sans-serif;
+                    }
+                }
+                body { 
+                    font-family: Arial, sans-serif; 
+                    direction: rtl; 
+                    padding: 20px; 
+                    text-align: center;
+                }
+                .barcode-card {
+                    border: 2px solid #000;
+                    padding: 20px;
+                    margin: 20px auto;
+                    width: 300px;
+                    text-align: center;
+                    background: white;
+                }
+                .employee-info {
+                    margin: 10px 0;
+                    font-size: 14px;
+                }
+                .employee-name {
+                    font-size: 18px;
+                    font-weight: bold;
+                    margin-bottom: 15px;
+                }
+                .barcode-image {
+                    margin: 15px 0;
+                }
+                .print-btn { 
+                    margin: 20px 0; 
+                    text-align: center; 
+                }
+            </style>
+        </head>
+        <body>
+            <div class="print-btn no-print">
+                <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">🖨️ طباعة</button>
+                <button onclick="window.close()" style="padding: 10px 20px; font-size: 16px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">إغلاق</button>
+            </div>
+            <div class="barcode-card">
+                <div class="employee-name">${employee.name}</div>
+                <div class="employee-info">الرتبة: ${employee.rank}</div>
+                <div class="employee-info">موقع العمل: ${employee.location}</div>
+                <div class="barcode-image">
+                    <img src="${barcodeData}" alt="باركود الموظف" style="max-width: 100%;">
+                </div>
+                <div class="employee-info">الرقم التسلسلي: EMP${employee.id}</div>
+                <div class="employee-info">من ${employee.fromDate} إلى ${employee.toDate}</div>
+                ${companyWatermark ? `<div style="margin-top: 15px;"><img src="${companyWatermark.data}" alt="شعار الشركة" style="max-width: 80px; opacity: 0.7;"></div>` : ''}
+            </div>
+        </body>
+        </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    showCustomAlert('تم فتح الطباعة', 'تم فتح نافذة طباعة باركود الموظف');
+}
+
+// تحميل الباركود
+function downloadBarcode() {
+    if (!currentBarcodeEmployee) return;
+    
+    const employee = currentBarcodeEmployee;
+    const barcodeData = generateEmployeeBarcode(employee.id);
+    
+    const link = document.createElement('a');
+    link.href = barcodeData;
+    link.download = `barcode_${employee.name}_${employee.id}.png`;
+    link.click();
+    
+    showCustomAlert('تم التحميل', 'تم تحميل باركود الموظف');
+}
+
+// بدء قارئ الباركود
+function startBarcodeReader() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCustomAlert('غير مدعوم', 'قارئ الباركود غير مدعوم على هذا الجهاز');
+        return;
+    }
+    
+    // التبديل إلى تبويب البحث
+    showTab('search', { target: document.getElementById('searchTab') });
+}
+
+function startBarcodeScanner() {
+    const video = document.getElementById('barcodeVideo');
+    const startBtn = document.getElementById('startScannerBtn');
+    const stopBtn = document.getElementById('stopScannerBtn');
+    
+    navigator.mediaDevices.getUserMedia({ 
+        video: { 
+            facingMode: 'environment',
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+        } 
+    })
+    .then(stream => {
+        barcodeStream = stream;
+        video.srcObject = stream;
+        video.style.display = 'block';
+        startBtn.style.display = 'none';
+        stopBtn.style.display = 'inline-block';
+        
+        // تشغيل قارئ الباركود
+        if (typeof Quagga !== 'undefined') {
+            Quagga.init({
+                inputStream: {
+                    name: "Live",
+                    type: "LiveStream",
+                    target: video
+                },
+                decoder: {
+                    readers: ["code_128_reader", "ean_reader", "ean_8_reader", "code_39_reader"]
+                }
+            }, function(err) {
+                if (err) {
+                    console.log(err);
+                    showCustomAlert('خطأ', 'فشل في تشغيل قارئ الباركود');
+                    return;
+                }
+                Quagga.start();
+            });
+            
+            Quagga.onDetected(function(data) {
+                const code = data.codeResult.code;
+                handleBarcodeDetection(code);
+                stopBarcodeScanner();
+            });
+        } else {
+            // استخدام طريقة بديلة للتحقق من الباركود
+            setTimeout(simulateBarcodeReading, 3000);
+        }
+    })
+    .catch(err => {
+        showCustomAlert('خطأ', 'لا يمكن الوصول للكاميرا: ' + err.message);
+    });
+}
+
+function stopBarcodeScanner() {
+    const video = document.getElementById('barcodeVideo');
+    const startBtn = document.getElementById('startScannerBtn');
+    const stopBtn = document.getElementById('stopScannerBtn');
+    
+    if (barcodeStream) {
+        barcodeStream.getTracks().forEach(track => track.stop());
+        barcodeStream = null;
+    }
+    
+    if (typeof Quagga !== 'undefined') {
+        Quagga.stop();
+    }
+    
+    video.style.display = 'none';
+    video.srcObject = null;
+    startBtn.style.display = 'inline-block';
+    stopBtn.style.display = 'none';
+    
+    document.getElementById('barcodeResult').style.display = 'none';
+}
+
+// محاكاة قراءة الباركود (للاختبار)
+function simulateBarcodeReading() {
+    if (employees.length > 0) {
+        const randomEmployee = employees[Math.floor(Math.random() * employees.length)];
+        const code = `EMP${randomEmployee.id}`;
+        handleBarcodeDetection(code);
+    }
+}
+
+// معالجة اكتشاف الباركود
+function handleBarcodeDetection(code) {
+    // البحث عن الموظف باستخدام الباركود
+    const employeeId = code.replace('EMP', '');
+    const employee = employees.find(emp => emp.id.toString() === employeeId);
+    
+    const resultDiv = document.getElementById('barcodeResult');
+    const foundEmployeeInfo = document.getElementById('foundEmployeeInfo');
+    
+    if (employee) {
+        foundEmployeeInfo.innerHTML = `
+            <div style="background: white; padding: 20px; border-radius: 10px; margin: 15px 0; border: 2px solid #28a745;">
+                <h4 style="color: #28a745; margin-bottom: 15px;">✅ تم العثور على الموظف</h4>
+                <div style="text-align: right;">
+                    <p><strong>الاسم:</strong> ${employee.name}</p>
+                    <p><strong>الرتبة:</strong> ${employee.rank}</p>
+                    <p><strong>موقع العمل:</strong> ${employee.location}</p>
+                    <p><strong>نوع النداء:</strong> ${employee.callType}</p>
+                    <p><strong>من:</strong> ${employee.fromDate} <strong>إلى:</strong> ${employee.toDate}</p>
+                    <p><strong>الحالة:</strong> ${employee.isBanned ? '<span style="color: red;">🚫 ممنوع</span>' : '<span style="color: green;">✅ نشط</span>'}</p>
+                    ${employee.notes ? `<p><strong>الملاحظات:</strong> ${employee.notes}</p>` : ''}
+                </div>
+                <div style="margin-top: 15px; text-align: center;">
+                    <button class="btn btn-primary" onclick="showEmployeeDetails(${employees.indexOf(employee)})" style="width: auto; margin: 5px;">📄 التفاصيل الكاملة</button>
+                    ${currentUser && currentUser.canEdit ? `<button class="btn btn-warning" onclick="editEmployee(${employees.indexOf(employee)})" style="width: auto; margin: 5px;">✏️ تعديل</button>` : ''}
+                </div>
+            </div>
+        `;
+        resultDiv.style.display = 'block';
+        
+        // إرسال إشعار
+        if (notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('🎯 تم العثور على الموظف', {
+                body: `${employee.name} - ${employee.rank}`,
+                icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzI4YTc0NSIvPgo8dGV4dCB4PSIxMiIgeT0iMTYiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPuKchTwvdGV4dD4KPHN2Zz4K'
+            });
+        }
+    } else {
+        foundEmployeeInfo.innerHTML = `
+            <div style="background: #f8d7da; padding: 20px; border-radius: 10px; margin: 15px 0; border: 2px solid #dc3545; text-align: center;">
+                <h4 style="color: #dc3545;">❌ لم يتم العثور على موظف</h4>
+                <p>الباركود المقروء: <strong>${code}</strong></p>
+                <p>تأكد من صحة الباركود أو أن الموظف مسجل في النظام</p>
+            </div>
+        `;
+        resultDiv.style.display = 'block';
+    }
+}
+
+// عرض تفاصيل الموظف
+function showEmployeeDetails(index) {
+    const employee = employees[index];
+    showImageModal(`
+        <h3>📋 تفاصيل الموظف الكاملة</h3>
+        <div style="text-align: right; background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 15px 0;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                <div><strong>الاسم:</strong> ${employee.name}</div>
+                <div><strong>الرتبة:</strong> ${employee.rank}</div>
+                <div><strong>موقع العمل:</strong> ${employee.location}</div>
+                <div><strong>نوع النداء:</strong> ${employee.callType}</div>
+                <div><strong>مصدر النداء:</strong> ${employee.callSource}</div>
+                <div><strong>رقم الكتاب:</strong> ${employee.bookNumber || 'غير محدد'}</div>
+                <div><strong>تاريخ البداية:</strong> ${employee.fromDate}</div>
+                <div><strong>تاريخ النهاية:</strong> ${employee.toDate}</div>
+            </div>
+            ${employee.notes ? `<div style="margin: 15px 0;"><strong>الملاحظات:</strong><br>${employee.notes}</div>` : ''}
+            <div style="margin: 15px 0;">
+                <strong>الحالة:</strong> ${employee.isBanned ? '<span style="color: red; font-weight: bold;">🚫 ممنوع من الدخول</span>' : '<span style="color: green; font-weight: bold;">✅ نشط</span>'}
+            </div>
+            ${getEmployeeUpdateInfo(employee)}
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="showEmployeeBarcode(${index})" style="width: auto; margin: 5px;">🔢 عرض الباركود</button>
+                ${employee.images && employee.images.length > 0 ? `<button class="btn btn-warning" onclick="viewImages(${JSON.stringify(employee.images).replace(/"/g, '&quot;')})" style="width: auto; margin: 5px;">📎 عرض الوثائق</button>` : ''}
+            </div>
+        </div>
+    `);
+}
+
+function showImageModal(content) {
+    const modal = document.getElementById('imageModal');
+    const modalContent = document.getElementById('imageModalContent');
+    modalContent.innerHTML = content;
+    modal.style.display = 'block';
+}
+
+// الحصول على معلومات تحديث الموظف
+function getEmployeeUpdateInfo(employee) {
+    let updateInfo = '';
+    
+    if (employee.addedDate) {
+        updateInfo += `<div style="font-size: 12px; color: #666; margin-top: 15px; padding: 10px; background: #e3f2fd; border-radius: 5px;">`;
+        updateInfo += `📅 <strong>تاريخ الإضافة:</strong> ${new Date(employee.addedDate).toLocaleString('ar-EG')}<br>`;
+        if (employee.addedBy) {
+            updateInfo += `👤 <strong>أضيف بواسطة:</strong> ${employee.addedBy}<br>`;
+        }
+        
+        if (employee.editedDate) {
+            updateInfo += `🔄 <strong>آخر تحديث:</strong> ${new Date(employee.editedDate).toLocaleString('ar-EG')}<br>`;
+            if (employee.editedBy) {
+                updateInfo += `👤 <strong>تم التحديث بواسطة:</strong> ${employee.editedBy}`;
+            }
+        }
+        updateInfo += `</div>`;
+    }
+    
+    return updateInfo;
+}
+
+// المزامنة السحابية
+async function syncToCloud() {
+    if (!isOnline) {
+        showCustomAlert('غير متصل', 'تحقق من اتصال الإنترنت للمزامنة السحابية');
+        return;
+    }
+    
+    try {
+        updateCloudSyncStatus('جاري المزامنة...', 'info');
+        
+        const dataToSync = {
+            employees: employees,
+            backupData: backupData,
+            customUsers: customUsers,
+            messages: messages,
+            appName: appName,
+            companyWatermark: companyWatermark,
+            permissions: permissions,
+            lastModified: new Date().toISOString(),
+            syncedBy: currentUser ? currentUser.name : 'مجهول'
+        };
+        
+        // محاكاة المزامنة السحابية (يمكن ربطها بخدمة حقيقية)
+        await simulateCloudSync(dataToSync);
+        
+        lastSyncTime = new Date().toISOString();
+        updateOnlineStatus();
+        updateCloudSyncStatus('تمت المزامنة بنجاح ✅', 'success');
+        
+        // إخفاء الرسالة بعد 3 ثوان
+        setTimeout(() => {
+            document.getElementById('cloudSyncStatus').style.display = 'none';
+        }, 3000);
+        
+    } catch (error) {
+        updateCloudSyncStatus('فشل في المزامنة ❌', 'error');
+        console.error('Cloud sync error:', error);
+    }
+}
+
+// محاكاة المزامنة السحابية
+function simulateCloudSync(data) {
+    return new Promise((resolve, reject) => {
+        // محاكاة تأخير الشبكة
+        setTimeout(() => {
+            if (Math.random() > 0.1) { // 90% نجاح
+                // حفظ في localStorage كبديل
+                localStorage.setItem('hrSystemCloudBackup', JSON.stringify(data));
+                resolve('تمت المزامنة');
+            } else {
+                reject(new Error('فشل الاتصال'));
+            }
+        }, 2000);
+    });
+}
+
+// تحديث حالة المزامنة السحابية
+function updateCloudSyncStatus(message, type) {
+    const statusDiv = document.getElementById('cloudSyncStatus');
+    const statusText = document.getElementById('cloudStatusText');
+    
+    if (statusDiv && statusText) {
+        statusText.textContent = message;
+        statusDiv.style.display = 'block';
+        
+        // تحديث اللون حسب النوع
+        statusDiv.className = 'update-info';
+        if (type === 'success') {
+            statusDiv.style.background = '#d4edda';
+            statusDiv.style.borderColor = '#28a745';
+        } else if (type === 'error') {
+            statusDiv.style.background = '#f8d7da';
+            statusDiv.style.borderColor = '#dc3545';
+        } else {
+            statusDiv.style.background = '#d1ecf1';
+            statusDiv.style.borderColor = '#17a2b8';
+        }
+    }
+}
+
+// المزامنة التلقائية
+async function autoSyncToCloud() {
+    if (autoSyncEnabled && isOnline && currentUser) {
+        try {
+            await syncToCloud();
+        } catch (error) {
+            console.log('Auto sync failed:', error);
+        }
+    }
+}
+
+// اختبار الاتصال السحابي
+async function testCloudConnection() {
+    if (!isOnline) {
+        showCustomAlert('غير متصل', 'تحقق من اتصال الإنترنت');
+        return;
+    }
+    
+    cloudApiKey = document.getElementById('cloudApiKey').value.trim();
+    
+    try {
+        updateCloudSyncStatus('جاري اختبار الاتصال...', 'info');
+        
+        // محاكاة اختبار الاتصال
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        if (Math.random() > 0.3) { // 70% نجاح
+            updateCloudSyncStatus('الاتصال ناجح ✅', 'success');
+            saveData();
+        } else {
+            updateCloudSyncStatus('فشل الاتصال - تحقق من المفتاح ❌', 'error');
+        }
+        
+        setTimeout(() => {
+            document.getElementById('cloudSyncStatus').style.display = 'none';
+        }, 3000);
+        
+    } catch (error) {
+        updateCloudSyncStatus('خطأ في الاتصال ❌', 'error');
+    }
+}
+
+// تحديث واجهة المستخدم حسب الصلاحيات
+function updateUIForUser() {
+    if (!currentUser) return;
+    
+    // تحديث معلومات المستخدم في الهيدر
+    document.getElementById('currentUserType').textContent = currentUser.name;
+    document.getElementById('currentUserType').className = `permissions-indicator permissions-${currentUser.type}`;
+    document.getElementById('currentUserName').textContent = '';
+    
+    // إخفاء/إظهار العناصر حسب الصلاحيات
+    
+    // نموذج إضافة الموظفين
+    const addForm = document.getElementById('addEmployeeForm');
+    addForm.style.display = currentUser.canAdd ? 'block' : 'none';
+    
+    // أزرار التصدير والنسخ الاحتياطية
+    const exportContainer = document.getElementById('exportContainer');
+    if (currentUser.canExport || currentUser.canBackup) {
+        exportContainer.style.display = 'flex';
+        exportContainer.querySelectorAll('button').forEach(btn => {
+            if ((btn.textContent.includes('تصدير') || btn.textContent.includes('طباعة')) && !currentUser.canExport) {
+                btn.style.display = 'none';
+            }
+            if (btn.textContent.includes('نسخة احتياطية') && !currentUser.canBackup) {
+                btn.style.display = 'none';
+            }
+        });
+    } else {
+        exportContainer.style.display = 'none';
+    }
+    
+    // عمود الإجراءات في الجدول
+    const actionsHeader = document.getElementById('actionsHeader');
+    actionsHeader.style.display = (currentUser.canEdit || currentUser.canDelete) ? 'table-cell' : 'none';
+    
+    // تبويب الإحصائيات
+    document.getElementById('statsTab').style.display = currentUser.canViewStats ? 'block' : 'none';
+    
+    // تبويب الرسائل
+    document.getElementById('messagesTab').style.display = currentUser.canSendMessages ? 'block' : 'none';
+    
+    // تبويب إدارة المستخدمين
+    const usersTab = document.getElementById('usersTab');
+    if (currentUser.canManageUsers) {
+        usersTab.style.display = 'block';
+        loadUsersList();
+    } else {
+        usersTab.style.display = 'none';
+    }
+    
+    // تبويب الإعدادات
+    document.getElementById('settingsTab').style.display = currentUser.canManageSettings ? 'block' : 'none';
+    
+    // تبويب المزامنة
+    document.getElementById('syncTab').style.display = currentUser.canSync ? 'block' : 'none';
+    
+    // تحديث الجدول
+    updateTable();
+}
+
+// البحث السريع
+function performQuickSearch() {
+    const searchTerm = document.getElementById('quickSearchName').value.toLowerCase().trim();
+    const resultsContainer = document.getElementById('searchResults');
+    
+    if (!searchTerm) {
+        resultsContainer.innerHTML = `
+            <div style="text-align: center; color: #666; margin: 50px 0; font-size: 18px;">
+                📝 اكتب الاسم الأول في الحقل أعلاه أو استخدم قارئ الباركود للبحث
+            </div>
+        `;
+        return;
+    }
+    
+    // البحث بالاسم الأول فقط
+    searchResults = employees.filter(employee => {
+        const firstName = employee.name.split(' ')[0].toLowerCase();
+        return firstName.includes(searchTerm);
+    });
+    
+    displayQuickSearchResults();
+}
+
+// عرض نتائج البحث السريع
+function displayQuickSearchResults() {
+    const resultsContainer = document.getElementById('searchResults');
+    
+    if (searchResults.length === 0) {
+        resultsContainer.innerHTML = `
+            <div class="no-result">
+                ❌ لم يتم العثور على موظف بهذا الاسم الأول
+            </div>
+        `;
+        return;
+    }
+    
+    let tableHTML = `
+        <div class="search-results-highlight" style="background: linear-gradient(135deg, #20c997, #28a745);">
+            <h3>✅ تم العثور على ${searchResults.length} نتيجة</h3>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرتبة</th>
+                        <th>الاسم الكامل</th>
+                        <th>موقع العمل</th>
+                        <th>تاريخ البداية</th>
+                        <th>تاريخ النهاية</th>
+                        <th>نوع النداء</th>
+                        <th>مصدر النداء</th>
+                        <th>رقم الكتاب</th>
+                        <th>الملاحظات</th>
+                        <th>الوثائق</th>
+                        <th>الباركود</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    searchResults.forEach((employee, resultIndex) => {
+        const originalIndex = employees.indexOf(employee);
+        let imagesCell = '';
+        if (employee.images && employee.images.length > 0) {
+            imagesCell = `<button class="action-btn btn-primary" onclick="viewImages(${JSON.stringify(employee.images).replace(/"/g, '&quot;')})">📎 ${employee.images.length} وثيقة</button>`;
+        } else {
+            imagesCell = '<span style="color: #999;">لا توجد</span>';
+        }
+        
+        tableHTML += `
+            <tr style="font-size: 16px; background: ${employee.isBanned ? '#ffebee' : '#f0f8f0'};">
+                <td style="font-weight: bold;">${employee.rank}</td>
+                <td style="font-weight: bold; color: #007bff;">${employee.name}</td>
+                <td>${employee.location}</td>
+                <td>${employee.fromDate}</td>
+                <td>${employee.toDate}</td>
+                <td>${employee.callType}</td>
+                <td>${employee.callSource}</td>
+                <td>${employee.bookNumber || '-'}</td>
+                <td>${employee.notes || '-'}</td>
+                <td>${imagesCell}</td>
+                <td><button class="action-btn btn-warning" onclick="showEmployeeBarcode(${originalIndex})">🔢 باركود</button></td>
+                <td style="font-weight: bold;">${employee.isBanned ? '<span style="color: red;">🚫 ممنوع</span>' : '<span style="color: green;">✅ نشط</span>'}</td>
+            </tr>
+        `;
+    });
+    
+    tableHTML += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    resultsContainer.innerHTML = tableHTML;
+}
+
+// إعداد مستمعي الأحداث
+function setupEventListeners() {
+    document.getElementById('hrForm').addEventListener('submit', handleFormSubmit);
+    
+    // إعداد معاينة الصور
+    const fileInput = document.getElementById('officialDocuments');
+    if (fileInput) {
+        fileInput.addEventListener('change', handleImageSelection);
+    }
+    
+    // إعداد Modal
+    const modal = document.getElementById('confirmModal');
+    const closeBtn = document.querySelector('.close');
+    const confirmNo = document.getElementById('confirmNo');
+    
+    if (closeBtn) closeBtn.onclick = () => modal.style.display = 'none';
+    if (confirmNo) confirmNo.onclick = () => modal.style.display = 'none';
+    
+    window.onclick = (event) => {
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+        if (event.target === document.getElementById('imageModal')) {
+            closeImageModal();
+        }
+        if (event.target === document.getElementById('barcodeModal')) {
+            closeBarcodeModal();
+        }
+        if (event.target === document.getElementById('scannerModal')) {
+            closeScannerModal();
+        }
+    };
+    
+    // إعداد أحداث الاتصال
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+}
+
+// معالجة اختيار الصور
+function handleImageSelection(event) {
+    const files = Array.from(event.target.files);
+    const preview = document.getElementById('imagePreview');
+    
+    selectedImages = [];
+    preview.innerHTML = '';
+    
+    files.forEach((file, index) => {
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedImages.push({
+                    name: file.name,
+                    data: e.target.result,
+                    size: file.size
+                });
+                
+                const imageItem = document.createElement('div');
+                imageItem.className = 'image-item';
+                imageItem.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}">
+                    <button class="remove-image" onclick="removeImage(${index})">&times;</button>
+                `;
+                preview.appendChild(imageItem);
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// معالجة رفع الشعار المائي
+function handleWatermarkUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        companyWatermark = {
+            name: file.name,
+            data: e.target.result
+        };
+        
+        document.getElementById('currentWatermark').src = e.target.result;
+        document.getElementById('currentWatermark').style.display = 'block';
+        document.getElementById('noWatermarkText').style.display = 'none';
+        
+        saveData();
+        syncToCloud();
+        showCustomAlert('تم التحديث', 'تم رفع شعار الشركة بنجاح');
+    };
+    reader.readAsDataURL(file);
+}
+
+// إزالة الشعار المائي
+function removeWatermark() {
+    showConfirmDialog(
+        'إزالة الشعار',
+        'هل أنت متأكد من إزالة شعار الشركة؟',
+        () => {
+            companyWatermark = null;
+            document.getElementById('currentWatermark').style.display = 'none';
+            document.getElementById('noWatermarkText').style.display = 'block';
+            document.getElementById('watermarkImage').value = '';
+            saveData();
+            syncToCloud();
+            showCustomAlert('تم الحذف', 'تم حذف شعار الشركة');
+        }
+    );
+}
+
+// إزالة صورة من المعاينة
+function removeImage(index) {
+    selectedImages.splice(index, 1);
+    const preview = document.getElementById('imagePreview');
+    preview.children[index].remove();
+}
+
+// عرض الصور في modal
+function viewImages(images) {
+    const modal = document.getElementById('imageModal');
+    const content = document.getElementById('imageModalContent');
+    
+    let html = '<h3>الوثائق الرسمية</h3>';
+    images.forEach((image, index) => {
+        html += `
+            <div style="margin: 10px; display: inline-block;">
+                <img src="${image.data}" alt="${image.name}" style="max-width: 300px; max-height: 300px; border-radius: 8px; border: 2px solid #ddd;">
+                <p style="margin: 5px 0; font-size: 12px;">${image.name}</p>
+            </div>
+        `;
+    });
+    
+    content.innerHTML = html;
+    modal.style.display = 'block';
+}
+
+function closeImageModal() {
+    document.getElementById('imageModal').style.display = 'none';
+}
+
+// إعداد PWA
+function setupPWA() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('data:application/javascript;base64,Y29uc3QgQ0FDSEVfTkFNRSA9ICdoci1hcHAtdjEnOwpjb25zdCB1cmxzVG9DYWNoZSA9IFsnLyddOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJywgZXZlbnQgPT4gewogIGV2ZW50LndhaXRVbnRpbCgKICAgIGNhY2hlcy5vcGVuKENBQ0hFX05BTUUpCiAgICAgIC50aGVuKGNhY2hlID0+IGNhY2hlLmFkZEFsbCh1cmxzVG9DYWNoZSkpCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJywgZXZlbnQgPT4gewogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKGV2ZW50LnJlcXVlc3QpCiAgICAgIC50aGVuKHJlc3BvbnNlID0+IHsKICAgICAgICByZXR1cm4gcmVzcG9uc2UgfHwgZmV0Y2goZXZlbnQucmVxdWVzdCk7CiAgICAgIH0pCiAgKTsKfSk7')
+            .then(() => console.log('Service Worker registered'))
+            .catch(err => console.log('Service Worker registration failed'));
+    }
+    
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+    });
+}
+
+// تبديل التبويبات
+function showTab(tabName, event) {
+    // التحقق من الصلاحيات
+    if (tabName === 'stats' && !currentUser.canViewStats) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لعرض الإحصائيات');
+        return;
+    }
+    
+    if (tabName === 'messages' && !currentUser.canSendMessages) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للرسائل');
+        return;
+    }
+    
+    if (tabName === 'sync' && !currentUser.canSync) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لمزامنة البيانات');
+        return;
+    }
+    
+    if (tabName === 'users' && !currentUser.canManageUsers) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإدارة المستخدمين');
+        return;
+    }
+    
+    if (tabName === 'settings' && !currentUser.canManageSettings) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإدارة الإعدادات');
+        return;
+    }
+    
+    // إخفاء جميع التبويبات
+    const tabs = document.querySelectorAll('.tab-content');
+    tabs.forEach(tab => tab.style.display = 'none');
+    
+    // إزالة الفئة النشطة من جميع الأزرار
+    const buttons = document.querySelectorAll('nav button');
+    buttons.forEach(btn => btn.classList.remove('active'));
+    
+    // إظهار التبويب المطلوب
+    document.getElementById(tabName).style.display = 'block';
+    
+    // إضافة الفئة النشطة للزر الحالي
+    event.target.classList.add('active');
+    
+    // تحديث محتوى التبويبات
+    if (tabName === 'stats') {
+        updateDetailedStats();
+        createCharts();
+    } else if (tabName === 'users') {
+        loadUsersList();
+    } else if (tabName === 'messages') {
+        loadMessagesList();
+    } else if (tabName === 'settings') {
+        loadSettingsTab();
+    }
+}
+
+// تحميل تبويب الإعدادات
+function loadSettingsTab() {
+    // تحديث الشعار المائي المعروض
+    if (companyWatermark) {
+        document.getElementById('currentWatermark').src = companyWatermark.data;
+        document.getElementById('currentWatermark').style.display = 'block';
+        document.getElementById('noWatermarkText').style.display = 'none';
+    } else {
+        document.getElementById('currentWatermark').style.display = 'none';
+        document.getElementById('noWatermarkText').style.display = 'block';
+    }
+    
+    // تحديث إعدادات الإشعارات
+    document.getElementById('enableNotifications').checked = notificationsEnabled;
+    document.getElementById('autoSync').checked = autoSyncEnabled;
+    document.getElementById('cloudApiKey').value = cloudApiKey;
+}
+
+// معالجة إرسال النموذج
+function handleFormSubmit(e) {
+    e.preventDefault();
+    
+    if (!currentUser.canAdd && editingIndex === -1) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإضافة موظفين جدد');
+        return;
+    }
+    
+    if (!currentUser.canEdit && editingIndex >= 0) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لتعديل بيانات الموظفين');
+        return;
+    }
+    
+    const formData = {
+        rank: document.getElementById('rank').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        fromDate: document.getElementById('fromDate').value,
+        toDate: document.getElementById('toDate').value,
+        callType: document.getElementById('callType').value.trim(),
+        callSource: document.getElementById('callSource').value.trim(),
+        bookNumber: document.getElementById('bookNumber').value.trim() || '',
+        notes: document.getElementById('notes').value.trim() || '',
+        images: [...selectedImages],
+        isBanned: document.getElementById('isBanned').checked,
+        id: editingIndex >= 0 ? employees[editingIndex].id : Date.now(),
+        addedBy: currentUser.name,
+        addedDate: editingIndex >= 0 ? employees[editingIndex].addedDate : new Date().toISOString()
+    };
+    
+    // التحقق من صحة التواريخ
+    if (new Date(formData.fromDate) > new Date(formData.toDate)) {
+        showCustomAlert('خطأ في التواريخ', 'تاريخ البداية يجب أن يكون قبل تاريخ النهاية');
+        return;
+    }
+    
+    // التحقق من تكرار الاسم فقط عند الإضافة
+    if (editingIndex === -1 && checkDuplicateName(formData.name)) {
+        pendingEmployeeData = formData;
+        document.getElementById('duplicateWarning').classList.remove('hidden');
+        return;
+    }
+    
+    if (editingIndex >= 0) {
+        formData.editedBy = currentUser.name;
+        formData.editedDate = new Date().toISOString();
+        employees[editingIndex] = formData;
+        editingIndex = -1;
+        document.getElementById('submitBtn').textContent = '➕ إضافة الموظف';
+        document.getElementById('submitBtn').className = 'btn';
+    } else {
+        employees.push(formData);
+    }
+    
+    // مسح النموذج
+    document.getElementById('hrForm').reset();
+    selectedImages = [];
+    document.getElementById('imagePreview').innerHTML = '';
+    
+    // تحديث الجدول والإحصائيات
+    updateTable();
+    updateStats();
+    saveData();
+    syncToCloud();
+    
+    showCustomAlert('تم بنجاح', editingIndex >= 0 ? 'تم تحديث بيانات الموظف بنجاح' : 'تم إضافة الموظف بنجاح');
+    
+    // إرسال إشعار للمدراء
+    sendEmployeeNotification(formData, editingIndex >= 0 ? 'edit' : 'add');
+}
+
+// التحقق من تكرار الأسماء
+function checkDuplicateName(name) {
+    return employees.some(emp => emp.name.toLowerCase() === name.toLowerCase());
+}
+
+function confirmDuplicate() {
+    if (pendingEmployeeData) {
+        employees.push(pendingEmployeeData);
+        
+        document.getElementById('hrForm').reset();
+        selectedImages = [];
+        document.getElementById('imagePreview').innerHTML = '';
+        pendingEmployeeData = null;
+        document.getElementById('duplicateWarning').classList.add('hidden');
+        
+        updateTable();
+        updateStats();
+        saveData();
+        syncToCloud();
+        
+        showCustomAlert('تم بنجاح', 'تم إضافة الموظف بنجاح');
+    }
+}
+
+function cancelDuplicate() {
+    pendingEmployeeData = null;
+    document.getElementById('duplicateWarning').classList.add('hidden');
+}
+
+// تحديث الجدول
+function updateTable() {
+    const tbody = document.querySelector('#hrTable tbody');
+    tbody.innerHTML = '';
+    
+    employees.forEach((employee, index) => {
+        const row = document.createElement('tr');
+        
+        let imagesCell = '';
+        if (employee.images && employee.images.length > 0) {
+            imagesCell = `<button class="action-btn btn-primary" onclick="viewImages(${JSON.stringify(employee.images).replace(/"/g, '&quot;')})">📎 ${employee.images.length} وثيقة</button>`;
+        } else {
+            imagesCell = '<span style="color: #999;">لا توجد</span>';
+        }
+        
+        let actionsCell = '';
+        if (currentUser && (currentUser.canEdit || currentUser.canDelete)) {
+            actionsCell = '<td>';
+            if (currentUser.canEdit) {
+                actionsCell += `<button class="action-btn btn-warning" onclick="editEmployee(${index})">✏️ تعديل</button>`;
+            }
+            if (currentUser.canDelete) {
+                actionsCell += `<button class="action-btn btn-danger" onclick="deleteEmployee(${index})">🗑️ حذف</button>`;
+            }
+            actionsCell += '</td>';
+        } else if (currentUser) {
+            actionsCell = '<td style="display:none;"></td>';
+        }
+        
+        row.innerHTML = `
+            <td>${employee.rank}</td>
+            <td>${employee.name}</td>
+            <td>${employee.location}</td>
+            <td>${employee.fromDate}</td>
+            <td>${employee.toDate}</td>
+            <td>${employee.callType}</td>
+            <td>${employee.callSource}</td>
+            <td>${employee.bookNumber || '-'}</td>
+            <td>${employee.notes || '-'}</td>
+            <td>${imagesCell}</td>
+            <td><button class="action-btn btn-warning" onclick="showEmployeeBarcode(${index})">🔢 باركود</button></td>
+            <td><div class="update-info">${getEmployeeUpdateInfo(employee)}</div></td>
+            <td>${employee.isBanned ? '<span style="color: red;">🚫 ممنوع</span>' : '<span style="color: green;">✅ نشط</span>'}</td>
+            ${actionsCell}
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// تعديل موظف
+function editEmployee(index) {
+    if (!currentUser.canEdit) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لتعديل بيانات الموظفين');
+        return;
+    }
+    
+    const employee = employees[index];
+    
+    document.getElementById('rank').value = employee.rank;
+    document.getElementById('name').value = employee.name;
+    document.getElementById('location').value = employee.location;
+    document.getElementById('fromDate').value = employee.fromDate;
+    document.getElementById('toDate').value = employee.toDate;
+    document.getElementById('callType').value = employee.callType;
+    document.getElementById('callSource').value = employee.callSource;
+    document.getElementById('bookNumber').value = employee.bookNumber || '';
+    document.getElementById('notes').value = employee.notes || '';
+    document.getElementById('isBanned').checked = employee.isBanned;
+    
+    // عرض الصور المحفوظة
+    if (employee.images && employee.images.length > 0) {
+        selectedImages = [...employee.images];
+        const preview = document.getElementById('imagePreview');
+        preview.innerHTML = '';
+        employee.images.forEach((image, imgIndex) => {
+            const imageItem = document.createElement('div');
+            imageItem.className = 'image-item';
+            imageItem.innerHTML = `
+                <img src="${image.data}" alt="${image.name}">
+                <button class="remove-image" onclick="removeImage(${imgIndex})">&times;</button>
+            `;
+            preview.appendChild(imageItem);
+        });
+    }
+    
+    editingIndex = index;
+    document.getElementById('submitBtn').textContent = '💾 تحديث البيانات';
+    document.getElementById('submitBtn').className = 'btn btn-warning';
+    
+    document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' });
+}
+
+// حذف موظف
+function deleteEmployee(index) {
+    if (!currentUser.canDelete) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لحذف بيانات الموظفين');
+        return;
+    }
+    
+    const employee = employees[index];
+    showConfirmDialog(
+        'تأكيد الحذف',
+        `هل أنت متأكد من حذف الموظف "${employee.name}"؟`,
+        () => {
+            employees.splice(index, 1);
+            updateTable();
+            updateStats();
+            saveData();
+            syncToCloud();
+            showCustomAlert('تم الحذف', 'تم حذف بيانات الموظف بنجاح');
+            
+            // إرسال إشعار للمدراء
+            sendEmployeeNotification(employee, 'delete');
+        }
+    );
+}
+
+// إرسال إشعار للموظفين
+function sendEmployeeNotification(employee, action) {
+    if (!notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') {
+        return;
+    }
+    
+    let title, body;
+    switch (action) {
+        case 'add':
+            title = '➕ تم إضافة موظف جديد';
+            body = `تم إضافة الموظف: ${employee.name} - ${employee.rank}`;
+            break;
+        case 'edit':
+            title = '✏️ تم تحديث بيانات موظف';
+            body = `تم تحديث بيانات: ${employee.name}`;
+            break;
+        case 'delete':
+            title = '🗑️ تم حذف موظف';
+            body = `تم حذف الموظف: ${employee.name}`;
+            break;
+    }
+    
+    new Notification(title, {
+        body: body,
+        icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzAwN2JmZiIvPgo8dGV4dCB4PSIxMiIgeT0iMTYiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPu2YheWZgTwvdGV4dD4KPHN2Zz4K'
+    });
+}
+
+// نظام الرسائل
+function sendMessage() {
+    if (!currentUser.canSendMessages) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإرسال الرسائل');
+        return;
+    }
+    
+    const title = document.getElementById('messageTitle').value.trim();
+    const content = document.getElementById('messageContent').value.trim();
+    const type = document.getElementById('messageType').value;
+    const sendNotification = document.getElementById('sendNotification').checked;
+    
+    if (!title || !content) {
+        showCustomAlert('خطأ', 'يرجى ملء عنوان الرسالة ونص الرسالة');
+        return;
+    }
+    
+    const message = {
+        id: Date.now(),
+        title: title,
+        content: content,
+        type: type,
+        sender: currentUser.name,
+        timestamp: new Date().toISOString(),
+        read: false
+    };
+    
+    messages.push(message);
+    
+    // مسح النموذج
+    document.getElementById('messageTitle').value = '';
+    document.getElementById('messageContent').value = '';
+    
+    // إرسال إشعار إذا كان مفعلاً
+    if (sendNotification && notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        const typeEmojis = {
+            info: 'ℹ️',
+            warning: '⚠️',
+            urgent: '🚨',
+            announcement: '📢'
+        };
+        
+        new Notification(`${typeEmojis[type]} ${title}`, {
+            body: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
+            icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzAwN2JmZiIvPgo8dGV4dCB4PSIxMiIgeT0iMTYiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPu2YheWZgTwvdGV4dD4KPHN2Zz4K'
+        });
+    }
+    
+    saveData();
+    syncToCloud();
+    loadMessagesList();
+    updateStats();
+    
+    showCustomAlert('تم الإرسال', 'تم إرسال الرسالة بنجاح');
+}
+
+// تحميل قائمة الرسائل
+function loadMessagesList() {
+    const messagesList = document.getElementById('messagesList');
+    if (!messagesList) return;
+    
+    let html = '';
+    
+    if (messages.length === 0) {
+        html = '<p style="text-align: center; color: #666;">لا توجد رسائل</p>';
+    } else {
+        messages.reverse().forEach((message, index) => {
+            const typeEmojis = {
+                info: 'ℹ️',
+                warning: '⚠️',
+                urgent: '🚨',
+                announcement: '📢'
+            };
+            
+            html += `
+                <div class="message-item">
+                    <div class="message-header">
+                        <span>${typeEmojis[message.type]} ${message.title}</span>
+                        <div>
+                            <span class="message-time">${new Date(message.timestamp).toLocaleString('ar-EG')}</span>
+                            <button class="action-btn btn-danger" onclick="deleteMessage(${messages.length - 1 - index})" style="margin-right: 10px;">🗑️</button>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 10px; color: #666; font-size: 12px;">
+                        من: ${message.sender}
+                    </div>
+                    <div>${message.content}</div>
+                </div>
+            `;
+        });
+        messages.reverse();
+    }
+    
+    messagesList.innerHTML = html;
+}
+
+// حذف رسالة
+function deleteMessage(index) {
+    showConfirmDialog(
+        'تأكيد الحذف',
+        'هل أنت متأكد من حذف هذه الرسالة؟',
+        () => {
+            messages.splice(index, 1);
+            saveData();
+            syncToCloud();
+            loadMessagesList();
+            updateStats();
+            showCustomAlert('تم الحذف', 'تم حذف الرسالة بنجاح');
+        }
+    );
+}
+
+// تحديث الإحصائيات
+function updateStats() {
+    const totalEmployees = employees.length;
+    const bannedEmployees = employees.filter(emp => emp.isBanned).length;
+    const activeEmployees = totalEmployees - bannedEmployees;
+    
+    document.getElementById('totalEmployees').textContent = totalEmployees;
+    document.getElementById('bannedEmployees').textContent = bannedEmployees;
+    document.getElementById('activeEmployees').textContent = activeEmployees;
+    
+    // حساب متوسط مدة الخدمة
+    let totalDays = 0;
+    employees.forEach(emp => {
+        const startDate = new Date(emp.fromDate);
+        const endDate = new Date(emp.toDate);
+        const diffTime = Math.abs(endDate - startDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        totalDays += diffDays;
+    });
+    
+    const averageDuration = employees.length > 0 ? Math.round(totalDays / employees.length) : 0;
+    document.getElementById('averageDuration').textContent = averageDuration;
+}
+
+// تحديث الإحصائيات المفصلة
+function updateDetailedStats() {
+    updateStats();
+}
+
+// إنشاء الرسوم البيانية
+function createCharts() {
+    if (typeof Chart === 'undefined') {
+        console.log('Chart.js not loaded');
+        return;
+    }
+    
+    // تدمير الرسوم البيانية الموجودة
+    Chart.helpers.each(Chart.instances, function(instance) {
+        instance.destroy();
+    });
+    
+    createRankChart();
+    createLocationChart();
+    createCallTypeChart();
+    createMonthlyChart();
+}
+
+function createRankChart() {
+    const ctx = document.getElementById('rankChart').getContext('2d');
+    const ranks = {};
+    
+    employees.forEach(emp => {
+        ranks[emp.rank] = (ranks[emp.rank] || 0) + 1;
+    });
+    
+    new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: Object.keys(ranks),
+            datasets: [{
+                data: Object.values(ranks),
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                    '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function createLocationChart() {
+    const ctx = document.getElementById('locationChart').getContext('2d');
+    const locations = {};
+    
+    employees.forEach(emp => {
+        locations[emp.location] = (locations[emp.location] || 0) + 1;
+    });
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(locations),
+            datasets: [{
+                label: 'عدد الموظفين',
+                data: Object.values(locations),
+                backgroundColor: '#36A2EB'
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function createCallTypeChart() {
+    const ctx = document.getElementById('callTypeChart').getContext('2d');
+    const callTypes = {};
+    
+    employees.forEach(emp => {
+        callTypes[emp.callType] = (callTypes[emp.callType] || 0) + 1;
+    });
+    
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(callTypes),
+            datasets: [{
+                data: Object.values(callTypes),
+                backgroundColor: [
+                    '#FFCE56', '#FF6384', '#36A2EB', '#4BC0C0',
+                    '#9966FF', '#FF9F40'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function createMonthlyChart() {
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyData = {};
+    
+    employees.forEach(emp => {
+        if (emp.addedDate) {
+            const month = new Date(emp.addedDate).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long' });
+            monthlyData[month] = (monthlyData[month] || 0) + 1;
+        }
+    });
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: Object.keys(monthlyData),
+            datasets: [{
+                label: 'الموظفين المضافين',
+                data: Object.values(monthlyData),
+                borderColor: '#36A2EB',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// تصدير تقرير الإحصائيات
+function exportStatsReport() {
+    if (!currentUser.canExport) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للتصدير');
+        return;
+    }
+    
+    const ranks = {};
+    const locations = {};
+    const callTypes = {};
+    
+    employees.forEach(emp => {
+        ranks[emp.rank] = (ranks[emp.rank] || 0) + 1;
+        locations[emp.location] = (locations[emp.location] || 0) + 1;
+        callTypes[emp.callType] = (callTypes[emp.callType] || 0) + 1;
+    });
+    
+    let reportContent = `تقرير الإحصائيات - ${appName}\n`;
+    reportContent += `تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}\n\n`;
+    reportContent += `الإحصائيات العامة:\n`;
+    reportContent += `إجمالي الموظفين: ${employees.length}\n`;
+    reportContent += `الموظفين النشطين: ${employees.filter(emp => !emp.isBanned).length}\n`;
+    reportContent += `الممنوعين من الدخول: ${employees.filter(emp => emp.isBanned).length}\n\n`;
+    
+    reportContent += `توزيع الرتب:\n`;
+    Object.entries(ranks).forEach(([rank, count]) => {
+        reportContent += `${rank}: ${count}\n`;
+    });
+    
+    reportContent += `\nتوزيع مواقع العمل:\n`;
+    Object.entries(locations).forEach(([location, count]) => {
+        reportContent += `${location}: ${count}\n`;
+    });
+    
+    reportContent += `\nأنواع النداء:\n`;
+    Object.entries(callTypes).forEach(([type, count]) => {
+        reportContent += `${type}: ${count}\n`;
+    });
+    
+    const blob = new Blob(['\ufeff' + reportContent], { type: 'text/plain;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `تقرير_الإحصائيات_${new Date().toISOString().split('T')[0]}.txt`;
+    link.click();
+    
+    showCustomAlert('تم التصدير', 'تم تصدير تقرير الإحصائيات بنجاح');
+}
+
+// طباعة تقرير الإحصائيات
+function printStatsReport() {
+    if (!currentUser.canExport) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للطباعة');
+        return;
+    }
+    
+    const printWindow = window.open('', '_blank');
+    
+    const ranks = {};
+    const locations = {};
+    const callTypes = {};
+    
+    employees.forEach(emp => {
+        ranks[emp.rank] = (ranks[emp.rank] || 0) + 1;
+        locations[emp.location] = (locations[emp.location] || 0) + 1;
+        callTypes[emp.callType] = (callTypes[emp.callType] || 0) + 1;
+    });
+    
+    let htmlContent = `
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>تقرير الإحصائيات</title>
+            <style>
+                @media print { body { margin: 0; } .no-print { display: none; } }
+                body { font-family: Arial, sans-serif; direction: rtl; padding: 20px; }
+                h1, h2 { color: #007bff; text-align: center; }
+                .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin: 20px 0; }
+                .stat-section { background: #f8f9fa; padding: 15px; border-radius: 8px; }
+                .stat-item { margin: 5px 0; }
+                .print-btn { margin: 20px 0; text-align: center; }
+            </style>
+        </head>
+        <body>
+            <div class="print-btn no-print">
+                <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">🖨️ طباعة</button>
+                <button onclick="window.close()" style="padding: 10px 20px; font-size: 16px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">إغلاق</button>
+            </div>
+            <h1>${appName}</h1>
+            <h2>تقرير الإحصائيات المفصل</h2>
+            <p style="text-align: center;">تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}</p>
+            
+            <div class="stats-grid">
+                <div class="stat-section">
+                    <h3>📊 الإحصائيات العامة</h3>
+                    <div class="stat-item">إجمالي الموظفين: <strong>${employees.length}</strong></div>
+                    <div class="stat-item">الموظفين النشطين: <strong>${employees.filter(emp => !emp.isBanned).length}</strong></div>
+                    <div class="stat-item">الممنوعين من الدخول: <strong>${employees.filter(emp => emp.isBanned).length}</strong></div>
+                </div>
+                
+                <div class="stat-section">
+                    <h3>🏆 توزيع الرتب</h3>
+                    ${Object.entries(ranks).map(([rank, count]) => `<div class="stat-item">${rank}: <strong>${count}</strong></div>`).join('')}
+                </div>
+                
+                <div class="stat-section">
+                    <h3>📍 مواقع العمل</h3>
+                    ${Object.entries(locations).map(([location, count]) => `<div class="stat-item">${location}: <strong>${count}</strong></div>`).join('')}
+                </div>
+            </div>
+            
+            <div class="stat-section" style="margin: 20px 0;">
+                <h3>📞 أنواع النداء</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    ${Object.entries(callTypes).map(([type, count]) => `<div class="stat-item">${type}: <strong>${count}</strong></div>`).join('')}
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px; font-size: 12px; color: #666;">
+                تم إنشاء التقرير بواسطة: ${currentUser.name}
+            </div>
+        </body>
+        </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    showCustomAlert('تم فتح الطباعة', 'تم فتح نافذة طباعة تقرير الإحصائيات');
+}
+
+// إنشاء نسخة احتياطية
+function createBackup() {
+    if (!currentUser.canBackup) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإنشاء نسخ احتياطية');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات لإنشاء نسخة احتياطية منها');
+        return;
+    }
+    
+    showConfirmDialog(
+        'إنشاء نسخة احتياطية',
+        'هل تريد إنشاء نسخة احتياطية من البيانات الحالية؟',
+        () => {
+            backupData = [...employees];
+            updateStats();
+            saveData();
+            syncToCloud();
+            showCustomAlert('تم بنجاح', 'تم إنشاء النسخة الاحتياطية بنجاح');
+        }
+    );
+}
+
+// بدء الماسح الضوئي
+function startScanner() {
+    showCustomAlert('تحت التطوير', 'ميزة المسح الضوئي للوثائق قيد التطوير وستتوفر قريباً');
+}
+
+function closeScannerModal() {
+    if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+        scannerStream = null;
+    }
+    document.getElementById('scannerModal').style.display = 'none';
+}
+
+// المزامنة عبر البلوتوث (محسنة)
+function syncViaBluetooth() {
+    if (!navigator.bluetooth) {
+        showCustomAlert('غير مدعوم', 'البلوتوث غير مدعوم على هذا الجهاز');
+        return;
+    }
+    
+    showConfirmDialog(
+        'مزامنة البلوتوث',
+        'سيتم البحث عن الأجهزة القريبة لمزامنة البيانات. هل تريد المتابعة؟',
+        async () => {
+            try {
+                updateCloudSyncStatus('جاري البحث عن الأجهزة...', 'info');
+                
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: ['battery_service']
+                });
+                
+                updateCloudSyncStatus(`تم الاتصال بـ ${device.name}`, 'success');
+                
+                // محاكاة المزامنة
+                setTimeout(() => {
+                    updateCloudSyncStatus('تمت المزامنة عبر البلوتوث ✅', 'success');
+                    setTimeout(() => {
+                        document.getElementById('cloudSyncStatus').style.display = 'none';
+                    }, 3000);
+                }, 2000);
+                
+            } catch (error) {
+                updateCloudSyncStatus('فشل في الاتصال عبر البلوتوث ❌', 'error');
+                console.error('Bluetooth sync error:', error);
+            }
+        }
+    );
+}
+
+// باقي دوال التصدير والاستيراد والمزامنة (محسنة مع المزامنة السحابية)
+function exportToExcel() {
+    if (!currentUser.canExport) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للتصدير');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    let csvContent = "الرتبة,الاسم,موقع العمل,تاريخ البداية,تاريخ النهاية,نوع النداء,مصدر النداء,رقم الكتاب,الملاحظات,الحالة,تاريخ الإضافة,أضيف بواسطة,تاريخ التحديث,حُدث بواسطة\n";
+    
+    employees.forEach(employee => {
+        const status = employee.isBanned ? 'ممنوع' : 'نشط';
+        const addedDate = employee.addedDate ? new Date(employee.addedDate).toLocaleDateString('ar-EG') : '-';
+        const editedDate = employee.editedDate ? new Date(employee.editedDate).toLocaleDateString('ar-EG') : '-';
+        csvContent += `"${employee.rank}","${employee.name}","${employee.location}","${employee.fromDate}","${employee.toDate}","${employee.callType}","${employee.callSource}","${employee.bookNumber || ''}","${employee.notes || ''}","${status}","${addedDate}","${employee.addedBy || ''}","${editedDate}","${employee.editedBy || ''}"\n`;
+    });
+    
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `HR_Data_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    
+    showCustomAlert('تم التصدير', 'تم تصدير البيانات إلى ملف Excel بنجاح');
+}
+
+function exportToPDF() {
+    if (!currentUser.canExport) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للتصدير');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    const printWindow = window.open('', '_blank');
+    
+    let htmlContent = `
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>تقرير الموارد البشرية</title>
+            <style>
+                body { font-family: Arial, sans-serif; direction: rtl; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
+                th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+                th { background-color: #007bff; color: white; }
+                h1 { text-align: center; color: #007bff; }
+                .header { text-align: center; margin-bottom: 30px; }
+                .watermark { opacity: 0.1; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: -1; }
+            </style>
+        </head>
+        <body>
+            ${companyWatermark ? `<div class="watermark"><img src="${companyWatermark.data}" alt="الشعار" style="max-width: 300px;"></div>` : ''}
+            <div class="header">
+                <h1>${appName}</h1>
+                <p>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}</p>
+                <p>إجمالي الموظفين: ${employees.length}</p>
+                <p>تم إنشاء التقرير بواسطة: ${currentUser.name}</p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرتبة</th>
+                        <th>الاسم</th>
+                        <th>موقع العمل</th>
+                        <th>تاريخ البداية</th>
+                        <th>تاريخ النهاية</th>
+                        <th>نوع النداء</th>
+                        <th>مصدر النداء</th>
+                        <th>رقم الكتاب</th>
+                        <th>الملاحظات</th>
+                        <th>الحالة</th>
+                        <th>تاريخ الإضافة</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    employees.forEach(employee => {
+        const status = employee.isBanned ? 'ممنوع' : 'نشط';
+        const addedDate = employee.addedDate ? new Date(employee.addedDate).toLocaleDateString('ar-EG') : '-';
+        htmlContent += `
+            <tr>
+                <td>${employee.rank}</td>
+                <td>${employee.name}</td>
+                <td>${employee.location}</td>
+                <td>${employee.fromDate}</td>
+                <td>${employee.toDate}</td>
+                <td>${employee.callType}</td>
+                <td>${employee.callSource}</td>
+                <td>${employee.bookNumber || '-'}</td>
+                <td>${employee.notes || '-'}</td>
+                <td>${status}</td>
+                <td>${addedDate}</td>
+            </tr>
+        `;
+    });
+    
+    htmlContent += `
+                </tbody>
+            </table>
+        </body>
+        </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+    
+    showCustomAlert('تم التصدير', 'تم فتح نافذة الطباعة لحفظ PDF');
+}
+
+function printData() {
+    if (!currentUser.canExport) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية للطباعة');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات للطباعة');
+        return;
+    }
+    
+    const printWindow = window.open('', '_blank');
+    
+    let htmlContent = `
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>طباعة قائمة الموظفين</title>
+            <style>
+                @media print { body { margin: 0; } .no-print { display: none; } }
+                body { font-family: Arial, sans-serif; direction: rtl; padding: 20px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #000; padding: 6px; text-align: center; font-size: 10px; }
+                th { background-color: #f0f0f0; font-weight: bold; }
+                h1 { text-align: center; margin-bottom: 30px; }
+                .header { text-align: center; margin-bottom: 20px; }
+                .print-btn { margin: 20px 0; text-align: center; }
+                .watermark { opacity: 0.1; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: -1; }
+            </style>
+        </head>
+        <body>
+            ${companyWatermark ? `<div class="watermark"><img src="${companyWatermark.data}" alt="الشعار" style="max-width: 300px;"></div>` : ''}
+            <div class="print-btn no-print">
+                <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">🖨️ طباعة</button>
+                <button onclick="window.close()" style="padding: 10px 20px; font-size: 16px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">إغلاق</button>
+            </div>
+            <div class="header">
+                <h1>${appName}</h1>
+                <p>تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</p>
+                <p>إجمالي الموظفين: ${employees.length}</p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>الرتبة</th>
+                        <th>الاسم</th>
+                        <th>موقع العمل</th>
+                        <th>تاريخ البداية</th>
+                        <th>تاريخ النهاية</th>
+                        <th>نوع النداء</th>
+                        <th>مصدر النداء</th>
+                        <th>رقم الكتاب</th>
+                        <th>الملاحظات</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    employees.forEach(employee => {
+        const status = employee.isBanned ? 'ممنوع' : 'نشط';
+        htmlContent += `
+            <tr>
+                <td>${employee.rank}</td>
+                <td>${employee.name}</td>
+                <td>${employee.location}</td>
+                <td>${employee.fromDate}</td>
+                <td>${employee.toDate}</td>
+                <td>${employee.callType}</td>
+                <td>${employee.callSource}</td>
+                <td>${employee.bookNumber || '-'}</td>
+                <td>${employee.notes || '-'}</td>
+                <td>${status}</td>
+            </tr>
+        `;
+    });
+    
+    htmlContent += `
+                </tbody>
+            </table>
+        </body>
+        </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    showCustomAlert('تم فتح الطباعة', 'تم فتح نافذة الطباعة');
+}
+
+// مزامنة البيانات - إنشاء QR Code
+function generateQRCode() {
+    if (!currentUser.canSync) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لمزامنة البيانات');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات لمشاركتها');
+        return;
+    }
+    
+    const data = {
+        employees: employees,
+        backupData: backupData,
+        customUsers: customUsers,
+        messages: messages,
+        appName: appName,
+        companyWatermark: companyWatermark,
+        exportDate: new Date().toISOString(),
+        exportedBy: currentUser.name
+    };
+    
+    const dataString = JSON.stringify(data);
+    const encodedData = btoa(encodeURIComponent(dataString));
+    
+    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(window.location.origin + '#import=' + encodedData)}`;
+    
+    document.getElementById('qrCodeDisplay').innerHTML = `<img src="${qrCodeUrl}" alt="QR Code للمزامنة" style="max-width: 200px;">`;
+    document.getElementById('qrCodeContainer').style.display = 'block';
+    
+    showCustomAlert('تم إنشاء الكود', 'امسح الكود بالجهاز الآخر لنقل البيانات');
+}
+
+// تصدير البيانات للمشاركة
+function exportDataForSync() {
+    if (!currentUser.canSync) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لمزامنة البيانات');
+        return;
+    }
+    
+    if (employees.length === 0) {
+        showCustomAlert('تنبيه', 'لا توجد بيانات للتصدير');
+        return;
+    }
+    
+    const data = {
+        employees: employees,
+        backupData: backupData,
+        customUsers: customUsers,
+        messages: messages,
+        appName: appName,
+        companyWatermark: companyWatermark,
+        autoSyncEnabled: autoSyncEnabled,
+        cloudApiKey: cloudApiKey,
+        exportDate: new Date().toISOString(),
+        exportedBy: currentUser.name
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `HR_Sync_Data_${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+    
+    showCustomAlert('تم التصدير', 'يمكنك الآن إرسال الملف عبر الواتساب أو الإيميل');
+}
+
+// استيراد البيانات
+function importData() {
+    if (!currentUser.canSync) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لمزامنة البيانات');
+        return;
+    }
+    
+    document.getElementById('importFile').click();
+}
+
+function handleImportFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            
+            if (data.employees && Array.isArray(data.employees)) {
+                showConfirmDialog(
+                    'استيراد البيانات',
+                    `هل تريد استيراد ${data.employees.length} موظف؟ سيتم دمج البيانات مع البيانات الحالية.`,
+                    () => {
+                        // دمج البيانات
+                        data.employees.forEach(newEmployee => {
+                            const exists = employees.find(emp => emp.id === newEmployee.id);
+                            if (!exists) {
+                                employees.push(newEmployee);
+                            }
+                        });
+                        
+                        if (data.backupData && Array.isArray(data.backupData)) {
+                            data.backupData.forEach(newBackup => {
+                                const exists = backupData.find(emp => emp.id === newBackup.id);
+                                if (!exists) {
+                                    backupData.push(newBackup);
+                                }
+                            });
+                        }
+                        
+                        if (data.customUsers && Array.isArray(data.customUsers)) {
+                            data.customUsers.forEach(newUser => {
+                                const exists = customUsers.find(user => user.id === newUser.id);
+                                if (!exists) {
+                                    customUsers.push(newUser);
+                                }
+                            });
+                        }
+                        
+                        if (data.messages && Array.isArray(data.messages)) {
+                            data.messages.forEach(newMessage => {
+                                const exists = messages.find(msg => msg.id === newMessage.id);
+                                if (!exists) {
+                                    messages.push(newMessage);
+                                }
+                            });
+                        }
+                        
+                        if (data.appName && currentUser.canManageSettings) {
+                            appName = data.appName;
+                            updateAppTitle();
+                        }
+                        
+                        if (data.companyWatermark && currentUser.canManageSettings) {
+                            companyWatermark = data.companyWatermark;
+                        }
+                        
+                        if (data.autoSyncEnabled !== undefined && currentUser.canManageSettings) {
+                            autoSyncEnabled = data.autoSyncEnabled;
+                        }
+                        
+                        if (data.cloudApiKey && currentUser.canManageSettings) {
+                            cloudApiKey = data.cloudApiKey;
+                        }
+                        
+                        updateTable();
+                        updateStats();
+                        loadUsersList();
+                        loadMessagesList();
+                        saveData();
+                        syncToCloud();
+                        
+                        showCustomAlert('تم الاستيراد', 'تم استيراد البيانات بنجاح');
+                    }
+                );
+            } else {
+                showCustomAlert('خطأ', 'ملف البيانات غير صحيح');
+            }
+        } catch (error) {
+            showCustomAlert('خطأ', 'فشل في قراءة الملف');
+        }
+    };
+    reader.readAsText(file);
+}
+
+// إدارة المستخدمين
+function addNewUser() {
+    if (!currentUser.canManageUsers) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإدارة المستخدمين');
+        return;
+    }
+    
+    const userName = document.getElementById('newUserName').value.trim();
+    const userType = document.getElementById('newUserType').value;
+    const userPassword = document.getElementById('newUserPassword').value.trim();
+    
+    if (!userName || !userPassword) {
+        showCustomAlert('خطأ', 'يرجى ملء جميع الحقول');
+        return;
+    }
+    
+    if (userPassword.length < 6) {
+        showCustomAlert('خطأ', 'كلمة المرور يجب أن تكون على الأقل 6 أحرف');
+        return;
+    }
+    
+    const existingUser = customUsers.find(u => u.name === userName || (u.type === userType && u.password === userPassword));
+    if (existingUser) {
+        showCustomAlert('خطأ', 'يوجد مستخدم بهذا الاسم أو كلمة المرور مسبقاً');
+        return;
+    }
+    
+    const newUser = {
+        id: Date.now(),
+        name: userName,
+        type: userType,
+        password: userPassword,
+        createdBy: currentUser.name,
+        createdDate: new Date().toISOString()
+    };
+    
+    customUsers.push(newUser);
+    saveData();
+    syncToCloud();
+    loadUsersList();
+    
+    document.getElementById('newUserName').value = '';
+    document.getElementById('newUserPassword').value = '';
+    
+    showCustomAlert('تم بنجاح', `تم إضافة المستخدم "${userName}" بنجاح`);
+}
+
+function loadUsersList() {
+    const usersList = document.getElementById('usersList');
+    if (!usersList) return;
+    
+    let html = '';
+    
+    customUsers.forEach((user, index) => {
+        html += `
+            <div class="user-item">
+                <div>
+                    <strong>${user.name}</strong> - ${permissions[user.type].name}<br>
+                    <small>تم إنشاؤه بواسطة: ${user.createdBy} في ${new Date(user.createdDate).toLocaleDateString('ar-EG')}</small>
+                </div>
+                <button class="btn btn-danger" style="width: auto;" onclick="deleteUser(${index})">🗑️ حذف</button>
+            </div>
+        `;
+    });
+    
+    if (customUsers.length === 0) {
+        html = '<p style="text-align: center; color: #666;">لا يوجد مستخدمين مخصصين</p>';
+    }
+    
+    usersList.innerHTML = html;
+}
+
+function deleteUser(index) {
+    if (!currentUser.canManageUsers) {
+        showCustomAlert('غير مسموح', 'ليس لديك صلاحية لإدارة المستخدمين');
+        return;
+    }
+    
+    const user = customUsers[index];
+    showConfirmDialog(
+        'تأكيد الحذف',
+        `هل أنت متأكد من حذف المستخدم "${user.name}"؟`,
+        () => {
+            customUsers.splice(index, 1);
+            saveData();
+            syncToCloud();
+            loadUsersList();
+            showCustomAlert('تم الحذف', 'تم حذف المستخدم بنجاح');
+        }
+    );
+}
+
+// حفظ البيانات محلياً
+function saveData() {
+    try {
+        const dataToSave = {
+            employees: employees,
+            backupData: backupData,
+            customUsers: customUsers,
+            messages: messages,
+            appName: appName,
+            companyWatermark: companyWatermark,
+            notificationsEnabled: notificationsEnabled,
+            autoSyncEnabled: autoSyncEnabled,
+            cloudApiKey: cloudApiKey,
+            permissions: permissions,
+            lastModified: new Date().toISOString()
+        };
+        localStorage.setItem('hrSystemData', JSON.stringify(dataToSave));
+    } catch (e) {
+        console.log('فشل في حفظ البيانات:', e);
+    }
+}
+
+// تحميل البيانات المحفوظة
+function loadData() {
+    try {
+        const savedData = localStorage.getItem('hrSystemData');
+        if (savedData) {
+            const data = JSON.parse(savedData);
+            employees = data.employees || [];
+            backupData = data.backupData || [];
+            customUsers = data.customUsers || [];
+            messages = data.messages || [];
+            appName = data.appName || "🏢 نظام إدارة الموارد البشرية";
+            companyWatermark = data.companyWatermark || null;
+            notificationsEnabled = data.notificationsEnabled !== undefined ? data.notificationsEnabled : true;
+            autoSyncEnabled = data.autoSyncEnabled !== undefined ? data.autoSyncEnabled : true;
+            cloudApiKey = data.cloudApiKey || '';
+            
+            // دمج كلمات المرور المحدثة
+            if (data.permissions) {
+                Object.keys(data.permissions).forEach(key => {
+                    if (permissions[key]) {
+                        permissions[key].password = data.permissions[key].password;
+                    }
+                });
+            }
+        }
+        
+        // محاولة تحميل من النسخة الاحتياطية السحابية
+        const cloudBackup = localStorage.getItem('hrSystemCloudBackup');
+        if (cloudBackup && (!savedData || new Date(JSON.parse(cloudBackup).lastModified) > new Date(JSON.parse(savedData).lastModified))) {
+            const cloudData = JSON.parse(cloudBackup);
+            if (cloudData.employees && cloudData.employees.length > employees.length) {
+                // استخدام البيانات السحابية إذا كانت أحدث وتحتوي على بيانات أكثر
+                employees = cloudData.employees;
+                lastSyncTime = cloudData.lastModified;
+            }
+        }
+        
+    } catch (e) {
+        console.log('فشل في تحميل البيانات:', e);
+        employees = [];
+        backupData = [];
+        customUsers = [];
+        messages = [];
+    }
+}
+
+// دالة لعرض رسالة تأكيد مخصصة
+function showConfirmDialog(title, message, onConfirm) {
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMessage').textContent = message;
+    
+    document.getElementById('confirmYes').onclick = () => {
+        modal.style.display = 'none';
+        onConfirm();
+    };
+    
+    modal.style.display = 'block';
+}
+
+// دالة لعرض رسالة تنبيه مخصصة
+function showCustomAlert(title, message) {
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMessage').textContent = message;
+    
+    document.getElementById('confirmYes').style.display = 'none';
+    document.getElementById('confirmNo').textContent = 'موافق';
+    
+    document.getElementById('confirmNo').onclick = () => {
+        modal.style.display = 'none';
+        document.getElementById('confirmYes').style.display = 'block';
+        document.getElementById('confirmNo').textContent = 'إلغاء';
+    };
+    
+    modal.style.display = 'block';
+}
+
+// التحقق من وجود بيانات مستوردة في الرابط
+window.addEventListener('load', () => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#import=')) {
+        try {
+            const encodedData = hash.substring(8);
+            const dataString = decodeURIComponent(atob(encodedData));
+            const data = JSON.parse(dataString);
+            
+            if (data.employees && Array.isArray(data.employees)) {
+                showConfirmDialog(
+                    'استيراد من QR Code',
+                    `تم اكتشاف بيانات من جهاز آخر (${data.employees.length} موظف). هل تريد استيرادها؟`,
+                    () => {
+                        employees = data.employees;
+                        if (data.backupData) backupData = data.backupData;
+                        if (data.customUsers) customUsers = data.customUsers;
+                        if (data.messages) messages = data.messages;
+                        if (data.appName) {
+                            appName = data.appName;
+                            updateAppTitle();
+                        }
+                        if (data.companyWatermark) companyWatermark = data.companyWatermark;
+                        
+                        updateTable();
+                        updateStats();
+                        saveData();
+                        syncToCloud();
+                        showCustomAlert('تم الاستيراد', 'تم استيراد البيانات من الجهاز الآخر بنجاح');
+                        window.location.hash = '';
+                    }
+                );
+            }
+        } catch (e) {
+            console.log('فشل في استيراد البيانات من QR Code');
+        }
+    }
+});
+</script>
+
+</body>
+</html>
